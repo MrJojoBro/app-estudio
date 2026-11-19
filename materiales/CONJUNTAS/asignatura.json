@@ -1,0 +1,10 @@
+{
+  "siglas": "CONJUNTAS",
+  "nombre": "Tareas conjuntas",
+  "curso": "2º DAM",
+  "color": "#4b5a66",
+  "orden": 10,
+  "tipo": "conjuntas",
+  "asignaturas": ["AD", "PMDM"],
+  "ra": []
+}

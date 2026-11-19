@@ -1,0 +1,19 @@
+{
+  "siglas": "SGE",
+  "nombre": "Sistemas de Gestión Empresarial",
+  "curso": "2º DAM",
+  "color": "#d55181",
+  "orden": 6,
+  "ra": [
+    {
+      "codigo": "RA1",
+      "descripcion": "",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": ""
+        }
+      ]
+    }
+  ]
+}

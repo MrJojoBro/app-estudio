@@ -1,0 +1,19 @@
+{
+  "siglas": "MO",
+  "nombre": "Módulo Optativo",
+  "curso": "2º DAM",
+  "color": "#c98500",
+  "orden": 5,
+  "ra": [
+    {
+      "codigo": "RA1",
+      "descripcion": "",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "siglas": "PMDM",
+  "nombre": "Programación Multimedia y Dispositivos Móviles",
+  "curso": "2º DAM",
+  "color": "#eb6834",
+  "orden": 2,
+  "ra": [
+    {
+      "codigo": "RA1",
+      "descripcion": "",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": ""
+        }
+      ]
+    }
+  ]
+}

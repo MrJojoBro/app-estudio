@@ -1,0 +1,22 @@
+# Dependencias
+node_modules/
+
+# Progreso de cada usuario (la base de datos se crea sola al arrancar)
+data/
+
+# Material de cada usuario: cada uno sube su propia teoría y sus prácticas.
+# Solo se versiona la estructura (asignatura.json y las carpetas vacías con .gitkeep).
+materiales/*/teoria/*
+materiales/*/ejercicios/*
+materiales/*/generado/*
+!materiales/*/teoria/.gitkeep
+!materiales/*/ejercicios/.gitkeep
+!materiales/*/generado/.gitkeep
+
+# Carpeta temporal de importación
+_importar/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini

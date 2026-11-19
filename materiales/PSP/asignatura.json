@@ -1,0 +1,51 @@
+{
+  "siglas": "PSP",
+  "nombre": "Programación de Servicios y Procesos",
+  "curso": "2º DAM",
+  "color": "#0d6c66",
+  "orden": 4,
+  "ra": [
+    {
+      "codigo": "RA1",
+      "descripcion": "Desarrolla aplicaciones compuestas por varios procesos reconociendo y aplicando principios de programación paralela.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Características de la programación concurrente y dónde se usa"
+        },
+        {
+          "letra": "b",
+          "descripcion": "Diferencias entre programación paralela y distribuida"
+        },
+        {
+          "letra": "c",
+          "descripcion": "Características de los procesos y cómo los ejecuta el sistema operativo"
+        },
+        {
+          "letra": "d",
+          "descripcion": "Hilos y su relación con los procesos"
+        },
+        {
+          "letra": "e",
+          "descripcion": "Clases para crear subprocesos"
+        },
+        {
+          "letra": "f",
+          "descripcion": "Compartir información con los subprocesos"
+        },
+        {
+          "letra": "g",
+          "descripcion": "Sincronizar y obtener el valor devuelto por los subprocesos"
+        },
+        {
+          "letra": "h",
+          "descripcion": "Aplicaciones con varios procesos trabajando en paralelo"
+        },
+        {
+          "letra": "i",
+          "descripcion": "Depurar y documentar"
+        }
+      ]
+    }
+  ]
+}

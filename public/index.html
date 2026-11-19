@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estudio DAM</title>
+<meta name="description" content="Aplicación local de estudio para las asignaturas de 2º DAM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/guia.css">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+<marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-punta" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="flecha-acento" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-punta-acento" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs></svg>
+
+<div class="barra-movil">
+  <a class="marca-nombre" id="marca-movil" href="#/">Estudio DAM</a>
+  <button id="abrir-menu" class="boton" type="button" aria-controls="menu" aria-expanded="false">Menú</button>
+</div>
+
+<div class="app">
+  <aside class="menu" id="menu" aria-label="Navegación"></aside>
+  <main class="contenido" id="contenido" tabindex="-1">
+    <div class="columna" id="vista" aria-live="polite"></div>
+  </main>
+</div>
+
+<script>window.Prism = { manual: true };</script>
+<script src="/vendor/prism/prism.js"></script>
+<script src="/vendor/prism/components/prism-java.min.js"></script>
+<script src="/vendor/prism/components/prism-kotlin.min.js"></script>
+<script src="/vendor/prism/components/prism-groovy.min.js"></script>
+<script src="/vendor/prism/components/prism-bash.min.js"></script>
+<script src="/vendor/prism/components/prism-batch.min.js"></script>
+<script src="/vendor/prism/components/prism-powershell.min.js"></script>
+<script src="/vendor/prism/components/prism-python.min.js"></script>
+<script src="/vendor/prism/components/prism-sql.min.js"></script>
+<script src="/vendor/prism/components/prism-json.min.js"></script>
+<script src="/vendor/prism/components/prism-yaml.min.js"></script>
+<script src="/vendor/prism/components/prism-docker.min.js"></script>
+<script src="/vendor/prism/components/prism-typescript.min.js"></script>
+<script src="/vendor/prism/components/prism-c.min.js"></script>
+<script src="/vendor/prism/components/prism-cpp.min.js"></script>
+<script src="/vendor/prism/components/prism-csharp.min.js"></script>
+<script src="/vendor/prism/components/prism-markdown.min.js"></script>
+<script src="/js/widgets.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

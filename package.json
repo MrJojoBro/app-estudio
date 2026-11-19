@@ -1,0 +1,21 @@
+{
+  "name": "estudio-dam",
+  "version": "0.1.0",
+  "description": "Aplicación local de estudio para las asignaturas de 2º DAM",
+  "private": true,
+  "type": "commonjs",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "express": "^4.21.2",
+    "marked": "^15.0.6",
+    "node-html-parser": "^7.0.1",
+    "prismjs": "^1.29.0"
+  }
+}

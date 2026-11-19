@@ -1,0 +1,93 @@
+{
+  "siglas": "AD",
+  "nombre": "Acceso a Datos",
+  "curso": "2º DAM",
+  "color": "#2a78d6",
+  "orden": 1,
+  "ra": [
+    {
+      "codigo": "RA1",
+      "descripcion": "Desarrolla aplicaciones que gestionan información almacenada en ficheros identificando el campo de aplicación de los mismos y utilizando clases específicas.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se han utilizado clases para la gestión de ficheros y directorios."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han valorado las ventajas y los inconvenientes de las distintas formas de acceso."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se han utilizado clases para recuperar información almacenada en ficheros."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se han utilizado clases para almacenar información en ficheros."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se han utilizado clases para realizar conversiones entre diferentes formatos de ficheros."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se han previsto y gestionado las excepciones."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se han probado y documentado las aplicaciones desarrolladas."
+        }
+      ]
+    },
+    {
+      "codigo": "RA2",
+      "descripcion": "Desarrolla aplicaciones que gestionan información almacenada en bases de datos relacionales identificando y utilizando mecanismos de conexión.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se han valorado las ventajas e inconvenientes de utilizar conectores."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han utilizado gestores de bases de datos embebidos e independientes."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se ha utilizado el conector idóneo en la aplicación."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se ha establecido la conexión."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se ha definido la estructura de la base de datos."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se han desarrollado aplicaciones que modifican el contenido de la base de datos."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se han definido los objetos destinados a almacenar el resultado de las consultas."
+        },
+        {
+          "letra": "h",
+          "descripcion": "Se han desarrollado aplicaciones que efectúan consultas."
+        },
+        {
+          "letra": "i",
+          "descripcion": "Se han eliminado los objetos una vez finalizada su función."
+        },
+        {
+          "letra": "j",
+          "descripcion": "Se han gestionado las transacciones."
+        },
+        {
+          "letra": "k",
+          "descripcion": "Se han ejecutado procedimientos almacenados en la base de datos."
+        }
+      ]
+    }
+  ]
+}

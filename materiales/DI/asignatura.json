@@ -1,0 +1,297 @@
+{
+  "siglas": "DI",
+  "nombre": "Desarrollo de Interfaces",
+  "curso": "2º DAM",
+  "color": "#1baf7a",
+  "orden": 3,
+  "ra": [
+    {
+      "codigo": "RA1",
+      "descripcion": "Genera interfaces gráficos de usuario mediante editores visuales utilizando las funcionalidades del editor y adaptando el código generado.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se ha creado un interfaz gráfico utilizando los asistentes de un editor visual."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han utilizado las funciones del editor para ubicar los componentes del interfaz."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se han modificado las propiedades de los componentes para adecuarlas a las necesidades de la aplicación."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se ha analizado el código generado por el editor visual."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se ha modificado el código generado por el editor visual."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se han asociado a los eventos las acciones correspondientes."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se ha desarrollado una aplicación que incluye el interfaz gráfico obtenido."
+        }
+      ]
+    },
+    {
+      "codigo": "RA2",
+      "descripcion": "Genera interfaces gráficos de usuario basados en XML utilizando herramientas específicas y adaptando el documento XML generado.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se han reconocido las ventajas de generar interfaces de usuario a partir de su descripción en XML."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se ha generado la descripción del interfaz en XML usando un editor gráfico."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se ha analizado el documento XML generado."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se ha modificado el documento XML."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se han asignado acciones a los eventos."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se ha generado el código correspondiente al interfaz a partir del documento XML."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se ha programado una aplicación que incluye el interfaz generado."
+        }
+      ]
+    },
+    {
+      "codigo": "RA3",
+      "descripcion": "Crea componentes visuales valorando y empleando herramientas específicas.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se han identificado las herramientas para diseño y prueba de componentes."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han creado componentes visuales."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se han definido sus propiedades y asignado valores por defecto."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se han determinado los eventos a los que debe responder el componente y se les han asociado las acciones correspondientes."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se han realizado pruebas unitarias sobre los componentes desarrollados."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se han documentado los componentes creados."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se han empaquetado componentes."
+        },
+        {
+          "letra": "h",
+          "descripcion": "Se han programado aplicaciones cuyo interfaz gráfico utiliza los componentes creados."
+        }
+      ]
+    },
+    {
+      "codigo": "RA4",
+      "descripcion": "Diseña interfaces gráficos identificando y aplicando criterios de usabilidad.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se han creado menús que se ajustan a los estándares."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han creado menús contextuales cuya estructura y contenido siguen los estándares establecidos."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se han distribuido las acciones en menús, barras de herramientas, botones de comando, entre otros, siguiendo un criterio coherente."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se han distribuido adecuadamente los controles en la interfaz de usuario."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se ha utilizado el tipo de control más apropiado en cada caso"
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se ha diseñado el aspecto de la interfaz de usuario (colores y fuentes entre otros) atendiendo a su legibilidad."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se ha verificado que los mensajes generados por la aplicación son adecuados en extensión y claridad."
+        },
+        {
+          "letra": "h",
+          "descripcion": "Se han realizado pruebas para evaluar la usabilidad de la aplicación."
+        }
+      ]
+    },
+    {
+      "codigo": "RA5",
+      "descripcion": "Crea informes evaluando y utilizando herramientas gráficas.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se ha establecido la estructura del informe."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han generado informes básicos a partir de una fuente de datos mediante asistentes."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se han establecido filtros sobre los valores a presentar en los informes."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se han incluido valores calculados, recuentos y totales."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se han incluido gráficos generados a partir de los datos."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se han utilizado herramientas para generar el código correspondiente a los informes de una aplicación."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se ha modificado el código correspondiente a los informes."
+        },
+        {
+          "letra": "h",
+          "descripcion": "Se ha desarrollado una aplicación que incluye informes incrustados."
+        }
+      ]
+    },
+    {
+      "codigo": "RA6",
+      "descripcion": "Documenta aplicaciones seleccionando y utilizando herramientas específicas.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se han identificado sistemas de generación de ayudas."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han generado ayudas en los formatos habituales."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se han generado ayudas sensibles al contexto."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se ha documentado la estructura de la información persistente."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se ha confeccionado el manual de usuario y la guía de referencia."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se han confeccionado los manuales de instalación, configuración y administración."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se han confeccionado tutoriales."
+        }
+      ]
+    },
+    {
+      "codigo": "RA7",
+      "descripcion": "Prepara aplicaciones para su distribución evaluando y utilizando herramientas específicas.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se han empaquetado los componentes que requiere la aplicación."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se ha personalizado el asistente de instalación"
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se ha empaquetado la aplicación para ser instalada de forma típica, completa o personalizada."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se han generado paquetes de instalación utilizando el entorno de desarrollo."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se han generado paquetes de instalación utilizando herramientas externas."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se han generado paquetes instalables en modo desatendido."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se ha preparado el paquete de instalación para que la aplicación pueda ser correctamente desinstalada."
+        },
+        {
+          "letra": "h",
+          "descripcion": "Se ha preparado la aplicación para ser descargada desde un servidor web y ejecutada."
+        }
+      ]
+    },
+    {
+      "codigo": "RA8",
+      "descripcion": "Evalúa el funcionamiento de aplicaciones diseñando y ejecutando pruebas.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se ha establecido una estrategia de pruebas."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han realizado pruebas de integración de los distintos elementos."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se han realizado pruebas de regresión."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se han realizado pruebas de volumen y estrés."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se han realizado pruebas de seguridad."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se han realizado pruebas de uso de recursos por parte de la aplicación."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se ha documentado la estrategia de pruebas y los resultados obtenidos."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "siglas": "DSP",
+  "nombre": "Digitalización Aplicada a los Sectores Productivos",
+  "curso": "2º DAM",
+  "color": "#6250d6",
+  "orden": 8,
+  "ra": [
+    {
+      "codigo": "RA1",
+      "descripcion": "",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": ""
+        }
+      ]
+    }
+  ]
+}

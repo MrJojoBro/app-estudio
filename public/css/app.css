@@ -1,0 +1,143 @@
+/* Estilos propios de la aplicación (sobre la base de guia.css) */
+
+body { margin: 0; background: var(--papel); color: var(--tinta); font-family: var(--f-texto); font-size: 1.02rem; line-height: 1.6; }
+::selection { background: var(--sel); }
+[hidden] { display: none !important; }
+
+/* ---------- Menú lateral ---------- */
+.menu .volver { font-size: var(--t-s); text-decoration: none; color: var(--tinta-suave); padding: 0 0.4rem; }
+.menu .volver:hover { color: var(--acento-fuerte); }
+.marca-color { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin-right: 0.4rem; vertical-align: 0.05em; background: var(--color-asig, var(--acento)); }
+.nav-enlace .punto-asig { width: 0.6rem; height: 0.6rem; border-radius: 3px; }
+.nav-subgrupo { margin-left: 0.7rem; padding-left: 0.4rem; border-left: 1px solid var(--linea); display: flex; flex-direction: column; gap: 0.05rem; }
+.nav-subgrupo .nav-grupo-titulo { margin-top: 0.55rem; }
+.nav-enlace .nav-cuenta { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--tinta-tenue); font-weight: 400; }
+
+/* ---------- Avisos ---------- */
+.aviso-claude { display: flex; gap: 0.7rem; align-items: flex-start; border: 1px dashed var(--linea-fuerte); border-radius: var(--radio); padding: 0.7rem 0.9rem; margin: 1rem 0 1.4rem; background: var(--superficie); font-size: var(--t-s); color: var(--tinta-suave); }
+.aviso-claude::before { content: ""; flex: none; width: 0.6rem; height: 0.6rem; margin-top: 0.42rem; border-radius: 50%; background: var(--c-cuidado); }
+.aviso-claude.conectado::before { background: var(--c-comprueba); }
+.aviso-claude strong { color: var(--tinta); }
+.vacio { border: 1px dashed var(--linea-fuerte); border-radius: var(--radio); padding: 1.2rem; text-align: center; color: var(--tinta-suave); background: var(--superficie); margin: 1rem 0; }
+.vacio strong { display: block; color: var(--tinta); font-family: var(--f-titulos); font-size: var(--t-m); margin-bottom: 0.3rem; }
+.error-vista { color: var(--c-fallo); }
+
+/* ---------- Inicio: tarjetas de asignatura ---------- */
+.asignaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); gap: 0.9rem; margin: 1.4rem 0; }
+.tarjeta-asig { position: relative; display: flex; flex-direction: column; gap: 0.55rem; padding: 1rem 1rem 0.9rem 1.15rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); text-decoration: none; color: var(--tinta); overflow: hidden; transition: border-color 0.15s, transform 0.15s; }
+.tarjeta-asig::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--color-asig, var(--acento)); }
+.tarjeta-asig:hover { border-color: var(--color-asig, var(--acento)); color: var(--tinta); transform: translateY(-1px); }
+.tarjeta-asig .siglas { font-family: var(--f-mono); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.08em; color: var(--color-asig, var(--acento)); }
+.tarjeta-asig .nombre { font-family: var(--f-titulos); font-stretch: 92%; font-weight: 750; font-size: var(--t-l); line-height: 1.2; }
+.tarjeta-asig .sin-material { font-size: var(--t-s); color: var(--tinta-tenue); line-height: 1.45; }
+.medida { display: flex; flex-direction: column; gap: 0.2rem; font-size: var(--t-xs); color: var(--tinta-suave); }
+.medida .fila { display: flex; justify-content: space-between; gap: 0.5rem; }
+.medida .barra > span { background: var(--color-asig, var(--acento)); }
+.tarjeta-asig .acceso { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--tinta-tenue); margin-top: auto; }
+
+/* ---------- Cifras resumen ---------- */
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.6rem; margin: 1.2rem 0 1.6rem; }
+.cifra { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 0.7rem 0.85rem; }
+.cifra b { display: block; font-family: var(--f-titulos); font-stretch: 92%; font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cifra span { font-size: var(--t-xs); color: var(--tinta-suave); }
+
+/* ---------- Temario ---------- */
+.lista-temas { display: flex; flex-direction: column; gap: 0.7rem; margin: 1rem 0; }
+.tema-fila { display: grid; grid-template-columns: 3rem 1fr; gap: 0.9rem; align-items: start; padding: 0.9rem 1rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); text-decoration: none; color: var(--tinta); }
+.tema-fila:hover { border-color: var(--acento); color: var(--tinta); }
+.tema-num { font-family: var(--f-titulos); font-weight: 800; font-size: 1.8rem; line-height: 1; color: var(--acento); text-align: center; }
+.tema-fila strong { font-family: var(--f-titulos); font-stretch: 92%; font-size: var(--t-l); display: block; margin-bottom: 0.2rem; }
+.tema-fila p { margin: 0 0 0.5rem; font-size: var(--t-s); color: var(--tinta-suave); }
+
+/* ---------- Registro ---------- */
+.registro-log { max-height: 18rem; overflow-y: auto; white-space: pre-wrap; }
+.registro-log .ok { color: #86cf8f; }
+.registro-log .aviso { color: #e8bd5c; }
+.fila-botones { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 1rem 0; }
+.nota-pequena { font-size: var(--t-s); color: var(--tinta-tenue); }
+
+/* ---------- Página de tema ---------- */
+.herramientas-pagina { display: flex; justify-content: flex-end; gap: 0.5rem; margin-bottom: -0.2rem; }
+.herramientas-pagina a { font-size: var(--t-xs); font-family: var(--f-mono); text-decoration: none; }
+
+/* ---------- Formularios ---------- */
+.formulario { display: grid; gap: 1rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 1rem 1.1rem; margin: 1.2rem 0; }
+.formulario fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+.formulario legend { font-family: var(--f-titulos); font-stretch: 92%; font-weight: 700; font-size: var(--t-s); padding: 0; margin-bottom: 0.4rem; width: 100%; }
+.formulario label { display: inline-flex; align-items: center; gap: 0.45rem; font-size: var(--t-s); }
+.formulario .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.8rem 1rem; }
+.formulario .campo { display: flex; flex-direction: column; align-items: stretch; gap: 0.3rem; font-size: var(--t-s); }
+.formulario .campo > span { font-weight: 700; }
+.formulario select, .formulario input[type="number"], .formulario input[type="text"], textarea.entrada, input.entrada, select.entrada {
+  font: inherit; font-size: var(--t-s); padding: 0.45rem 0.6rem; border: 1px solid var(--linea-fuerte); border-radius: var(--radio); background: var(--papel); color: var(--tinta); box-sizing: border-box; max-width: 100%;
+}
+.formulario input[type="checkbox"], .formulario input[type="radio"] { accent-color: var(--acento); width: 1rem; height: 1rem; }
+.errores { color: var(--c-fallo); font-size: var(--t-s); margin: 0; }
+
+/* ---------- Repaso ---------- */
+.tarjeta-pregunta { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 1.1rem 1.2rem; margin: 1.2rem 0; }
+.tarjeta-pregunta .contador { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--tinta-tenue); display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.6rem; }
+.tarjeta-pregunta .enunciado { font-family: var(--f-titulos); font-stretch: 94%; font-size: var(--t-l); font-weight: 700; line-height: 1.35; margin: 0 0 1rem; }
+.tarjeta-pregunta textarea.entrada { width: 100%; min-height: 5rem; resize: vertical; }
+.opciones { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.opciones button { width: 100%; text-align: left; font: inherit; font-size: var(--t-s); padding: 0.6rem 0.8rem; border: 1px solid var(--linea-fuerte); border-radius: var(--radio); background: var(--papel); color: var(--tinta); cursor: pointer; }
+.opciones button:hover:not([disabled]) { border-color: var(--acento); }
+.opciones button.bien { border-color: var(--c-comprueba); background: var(--c-comprueba-f); }
+.opciones button.mal { border-color: var(--c-fallo); background: var(--c-fallo-f); }
+.opciones button[disabled] { cursor: default; }
+.solucion-pregunta { border-left: 4px solid var(--acento); background: var(--acento-suave); border-radius: var(--radio); padding: 0.7rem 0.9rem 0.1rem; margin: 1rem 0; }
+.solucion-pregunta.bien { border-left-color: var(--c-comprueba); background: var(--c-comprueba-f); }
+.solucion-pregunta.mal { border-left-color: var(--c-fallo); background: var(--c-fallo-f); }
+.solucion-pregunta > .veredicto { font-weight: 700; margin-bottom: 0.4rem; }
+.etiqueta { display: inline-block; font-family: var(--f-mono); font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.05rem 0.4rem; border-radius: 3px; border: 1px solid var(--linea-fuerte); color: var(--tinta-suave); }
+.etiqueta.bien { color: var(--c-comprueba); border-color: var(--c-comprueba); }
+.etiqueta.mal { color: var(--c-fallo); border-color: var(--c-fallo); }
+.mini-barra { display: inline-block; width: 6rem; vertical-align: middle; }
+
+/* ---------- Ejemplos y ejercicios ---------- */
+.lista-ficheros { list-style: none; padding: 0; margin: 0.6rem 0 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.lista-ficheros button { font: inherit; font-family: var(--f-mono); font-size: var(--t-s); background: none; border: 0; padding: 0.25rem 0.4rem; color: var(--acento); cursor: pointer; text-align: left; border-radius: 4px; }
+.lista-ficheros button:hover, .lista-ficheros button[aria-current="true"] { background: var(--acento-suave); }
+.ficha-practica { margin: 0.6rem 0 1rem; }
+.ficha-practica > summary { font-family: var(--f-titulos); font-stretch: 92%; font-size: var(--t-m); }
+.ficha-practica .datos { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--tinta-tenue); font-weight: 400; margin-left: auto; }
+
+/* ---------- Tareas conjuntas (prácticas que combinan asignaturas) ---------- */
+.titulo-seccion-conjuntas { margin-top: 2rem; }
+.chips { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; }
+.chip-asig { font-family: var(--f-mono); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.04em; padding: 0.05rem 0.45rem; border-radius: 3px; border: 1px solid var(--linea-fuerte); color: var(--tinta-suave); text-decoration: none; }
+a.chip-asig:hover { border-color: var(--acento); color: var(--acento); }
+.datos-practica { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; margin-top: 0.5rem; margin-bottom: 0.5rem; font-size: var(--t-s); }
+.tambien-conjuntas { list-style: none; padding: 0; margin: 0.6rem 0 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.tambien-conjuntas li { display: flex; flex-wrap: wrap; gap: 0.4rem 0.7rem; align-items: center; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 0.5rem 0.8rem; font-size: var(--t-s); }
+.tambien-conjuntas li > a { font-weight: 600; }
+
+/* ---------- Chat ---------- */
+.chat { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 1rem; margin-top: 1rem; }
+.chat-lista { display: flex; flex-direction: column; gap: 0.3rem; font-size: var(--t-s); }
+.chat-lista .boton { display: block; width: 100%; box-sizing: border-box; margin-bottom: 0.4rem; }
+.chat-principal { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+.chat-mensajes { min-height: 16rem; max-height: 55vh; overflow-y: auto; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 0.9rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.mensaje { max-width: 92%; padding: 0.6rem 0.8rem; border-radius: var(--radio); font-size: var(--t-s); }
+.mensaje.usuario { align-self: flex-end; background: var(--acento-suave); }
+.mensaje.claude { align-self: flex-start; background: var(--superficie-2); }
+.mensaje.sistema { align-self: center; background: none; color: var(--tinta-tenue); font-style: italic; text-align: center; }
+.chat-rapidas { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chat-rapidas .boton { font-weight: 400; font-size: var(--t-xs); }
+.chat-entrada { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: end; }
+.chat-entrada textarea { width: 100%; min-height: 3.2rem; resize: vertical; }
+.chat-contexto { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; font-size: var(--t-s); }
+@media (max-width: 760px) { .chat { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Exámenes ---------- */
+.examen-hoja { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 1.4rem 1.6rem; margin: 1rem 0; }
+.examen-cabecera { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 1rem; border-bottom: 2px solid var(--tinta); padding-bottom: 0.8rem; margin-bottom: 1rem; font-size: var(--t-s); }
+.historial { list-style: none; padding: 0; margin: 0.6rem 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.historial li { display: flex; justify-content: space-between; gap: 0.6rem; align-items: center; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 0.5rem 0.8rem; font-size: var(--t-s); }
+
+/* ---------- Impresión ---------- */
+@media print {
+  .herramientas-pagina, .fila-botones, .aviso-claude, .formulario, .no-imprimir { display: none !important; }
+  .examen-hoja { border: 0; padding: 0; }
+  .examen-solucion { break-before: page; }
+}
