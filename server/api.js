@@ -9,6 +9,29 @@ const claude = require('./claude/puente');
 const { crearZip } = require('./zip');
 
 const api = express.Router();
+
+// Solo se aceptan peticiones de la propia aplicación. El servidor escucha en 127.0.0.1, pero cualquier
+// página web abierta en el navegador puede hacer peticiones a http://127.0.0.1:3000 (activar Claude,
+// lanzar un análisis que gasta del plan…) o, con «DNS rebinding», leer las respuestas.
+// - Host: tiene que ser localhost / 127.0.0.1 / [::1]. Un dominio ajeno que apunte a 127.0.0.1 no pasa.
+// - Sec-Fetch-Site (lo mandan los navegadores actuales): solo «same-origin» o «none» (escrito a mano).
+// - Origin, si viene: tiene que ser el mismo servidor.
+const HOSTS_LOCALES = new Set(['localhost', '127.0.0.1', '[::1]']);
+function hostLocal(host) {
+  return typeof host === 'string' && HOSTS_LOCALES.has(host.toLowerCase().replace(/:\d+$/, ''));
+}
+api.use((req, res, next) => {
+  const host = req.headers.host;
+  const sitio = req.headers['sec-fetch-site'];
+  const origen = req.headers.origin;
+  let origenValido = true;
+  if (origen) { try { origenValido = new URL(origen).host === host; } catch (e) { origenValido = false; } }
+  if (!hostLocal(host) || (sitio && sitio !== 'same-origin' && sitio !== 'none') || !origenValido) {
+    return res.status(403).json({ error: 'origen', mensaje: 'Petición rechazada: solo se aceptan peticiones de la propia aplicación.' });
+  }
+  next();
+});
+
 api.use(express.json({ limit: '1mb' }));
 
 /* ---------------- Utilidades ---------------- */
@@ -52,7 +75,7 @@ function errorClaude(res, e, tipo) {
   if (e instanceof claude.ClaudeNoConectado) return res.status(503).json({ error: 'claude-no-conectado', mensaje: e.message });
   if (e instanceof claude.ClaudeOcupado) return res.status(409).json({ error: 'claude-ocupado', mensaje: e.message });
   if (e instanceof claude.ErrorClaude) {
-    const estado = e.codigo === 'limite' ? 429 : e.codigo === 'cancelado' ? 499 : 502;
+    const estado = e.codigo === 'limite' ? 429 : e.codigo === 'saturado' ? 503 : e.codigo === 'cancelado' ? 499 : 502;
     return res.status(estado).json({ error: 'claude', codigo: e.codigo, mensaje: e.message });
   }
   return res.status(500).json({ error: tipo || 'error', mensaje: e.message });
@@ -452,7 +475,8 @@ api.post('/asignaturas/:s/chat', asincrona(async (req, res) => {
     chat = db.prepare('SELECT * FROM chats WHERE asignatura = ? AND id = ?').get(s, p.chat);
     if (!chat) return res.status(404).json({ error: 'No existe la conversación' });
   }
-  const tema = temaDe(s, p.tema);
+  // Si no se dice el tema (undefined), el de la conversación; null es «toda la asignatura».
+  const tema = temaDe(s, p.tema === undefined && chat ? chat.tema : p.tema);
   try {
     const r = await claude.preguntar({ asignatura: req.asignatura, tema, mensaje, sesion: chat ? chat.sesion_claude : null, senal: senalCierre(res) });
     const fecha = ahora();
@@ -460,8 +484,8 @@ api.post('/asignaturas/:s/chat', asincrona(async (req, res) => {
       const titulo = mensaje.replace(/\s+/g, ' ').slice(0, 60) + (mensaje.length > 60 ? '…' : '');
       const id = db.prepare('INSERT INTO chats (asignatura, tema, titulo, sesion_claude, creado) VALUES (?,?,?,?,?)').run(s, tema ? tema.id : null, titulo, r.sesion, fecha).lastInsertRowid;
       chat = { id };
-    } else if (r.sesion && r.sesion !== chat.sesion_claude) {
-      db.prepare('UPDATE chats SET sesion_claude = ? WHERE id = ?').run(r.sesion, chat.id);
+    } else {
+      db.prepare('UPDATE chats SET sesion_claude = COALESCE(?, sesion_claude), tema = ? WHERE id = ?').run(r.sesion || null, tema ? tema.id : null, chat.id);
     }
     const ins = db.prepare('INSERT INTO mensajes (chat, rol, contenido, fecha) VALUES (?,?,?,?)');
     ins.run(chat.id, 'usuario', mensaje, fecha);

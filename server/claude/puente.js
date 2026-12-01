@@ -151,7 +151,9 @@ async function preguntar({ asignatura, tema, mensaje, sesion, onTrozo, senal } =
       ? `El alumno está estudiando el tema ${tema.numero != null ? tema.numero + ' · ' : ''}${tema.titulo} (generado/temas/${tema.id}/ y su parte de teoria/).`
       : 'El alumno pregunta sobre toda la asignatura.';
     const promptNuevo = [contexto(asignatura), '', REGLAS, '', enfoque, '', 'Mensaje del alumno:', mensaje].join('\n');
-    const promptSeguir = (tema ? `[${enfoque}]\n\n` : '') + mensaje;
+    // El enfoque se repite siempre al continuar: el alumno puede cambiar de tema (o a toda la asignatura)
+    // a mitad de conversación y Claude tiene que saberlo.
+    const promptSeguir = `[${enfoque}]\n\n` + mensaje;
     const op = {
       exe, modelo, cwd: M.carpetaAsignatura(asignatura.siglas), persistir: true, onTexto: onTrozo, senal, limiteMs: 15 * 60 * 1000,
       sistema: 'Eres el tutor de estudio de esta asignatura. Explica paso a paso, con ejemplos cortos, en Markdown (los bloques de código con su lenguaje). ' +

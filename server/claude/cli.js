@@ -111,8 +111,15 @@ function sinConversacion(texto) {
   return /No conversation found/i.test(texto || '');
 }
 
+// Saturación temporal de los servidores («Server is temporarily limiting requests (not your usage limit)»,
+// «Overloaded»): no es el límite del plan y basta con reintentar en un rato. Se comprueba antes que
+// mensajeLimite, porque el texto contiene «usage limit».
+function saturado(texto) {
+  return /not your usage limit|temporarily limiting|overloaded/i.test(texto || '');
+}
+
 function mensajeLimite(texto) {
-  return /usage limit|limit reached|hit your limit|rate.?limit|5-hour|weekly limit/i.test(texto || '');
+  return /usage limit|limit reached|hit your|rate.?limit|5-hour|weekly limit|out of usage|spend limit/i.test(texto || '');
 }
 
 // Lanza «claude -p» y devuelve { texto, sesion, estructurado, denegados }.
@@ -138,8 +145,11 @@ function ejecutar(op) {
     // Todo lo que no esté permitido expresamente se deniega (no hay nadie para aprobarlo).
     '--permission-mode', 'dontAsk',
     '--tools', herramientas.join(','),
-    // Sin ajustes, hooks, plugins ni servidores MCP del usuario: solo lo que se pasa aquí.
-    '--setting-sources', 'project',
+    // Sin ningún fichero de ajustes (ni del usuario ni de materiales/<SIGLAS>/.claude/), hooks, plugins
+    // ni servidores MCP: solo lo que se pasa aquí. Con «project», un .claude/settings.json dentro de la
+    // carpeta de la asignatura podía cambiar el modelo, ejecutar hooks o mandar la sesión a otro servidor
+    // (env.ANTHROPIC_BASE_URL) sin que lo detectara ninguna comprobación.
+    '--setting-sources', '',
     '--strict-mcp-config',
     '--disable-slash-commands'
   ];
@@ -223,6 +233,7 @@ function ejecutar(op) {
       const textoError = [resultado.result, ...(resultado.errors || [])].filter(Boolean).join(' ');
       if (resultado.is_error || resultado.subtype !== 'success') {
         if (op.sesion && sinConversacion(textoError)) return reject(new ErrorClaude('No se encuentra la conversación de Claude Code que se quería continuar.', 'sin-conversacion'));
+        if (saturado(textoError)) return reject(new ErrorClaude('Los servidores de Claude están saturados ahora mismo (no es el límite de tu plan). Vuelve a intentarlo en un par de minutos.', 'saturado'));
         if (mensajeLimite(textoError)) return reject(new ErrorClaude('Has llegado al límite de uso de tu plan de Claude. Vuelve a intentarlo cuando se renueve (lo ves en claude.ai → Ajustes → Uso).', 'limite'));
         if (/authenticat|not logged in|log ?in again|oauth|\b401\b|\b403\b/i.test(textoError)) return reject(new ErrorClaude('Claude Code no ha podido usar tu sesión (puede haber caducado o ser un fallo de red). Vuelve a intentarlo y, si sigue igual, inicia sesión otra vez en una terminal con «claude auth login».', 'sesion'));
         if (resultado.subtype === 'error_max_turns') return reject(new ErrorClaude('Claude no ha terminado la tarea en el número de pasos permitido.'));
