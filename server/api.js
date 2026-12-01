@@ -466,7 +466,7 @@ api.post('/asignaturas/:s/chat', asincrona(async (req, res) => {
     const ins = db.prepare('INSERT INTO mensajes (chat, rol, contenido, fecha) VALUES (?,?,?,?)');
     ins.run(chat.id, 'usuario', mensaje, fecha);
     ins.run(chat.id, 'claude', r.texto, ahora());
-    res.json({ chat: chat.id, texto: r.texto, html: marked.parse(r.texto) });
+    res.json({ chat: chat.id, texto: r.texto, html: marked.parse(r.texto), reiniciada: !!r.reiniciada });
   } catch (e) {
     errorClaude(res, e, 'chat');
   }

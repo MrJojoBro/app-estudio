@@ -77,8 +77,10 @@ function desactivar() {
 
 async function preparar() {
   const e = await comprobar();
-  if (!e.conectado) throw new ClaudeNoConectado(e.activado ? e.mensaje : 'La conexión con Claude no está activada. ' + MENSAJE_DESACTIVADO);
-  return { exe: cache.ejecutable, modelo: config.leer().modelo || null };
+  // Se lee el ejecutable justo después de comprobar: otra tarea que falle puede vaciar la caché.
+  const exe = cache && cache.ejecutable;
+  if (!e.conectado || !exe) throw new ClaudeNoConectado(e.activado ? e.mensaje : 'La conexión con Claude no está activada. ' + MENSAJE_DESACTIVADO);
+  return { exe, modelo: config.leer().modelo || null };
 }
 
 // Una sola tarea de Claude a la vez: así no se gasta el uso del plan dos veces por un doble clic.
@@ -140,7 +142,8 @@ function describirEvento(e, cwd) {
 /* ---------------- Chat ---------------- */
 
 // Pregunta dentro de una asignatura (y, si se elige, de un tema). onTrozo recibe el texto en streaming.
-// Devuelve { texto, sesion } (sesion = id de la conversación de Claude Code, para continuarla).
+// Devuelve { texto, sesion, reiniciada } (sesion = id de la conversación de Claude Code, para continuarla;
+// reiniciada = la conversación anterior ya no estaba en Claude Code y se ha empezado otra sin su historial).
 async function preguntar({ asignatura, tema, mensaje, sesion, onTrozo, senal } = {}) {
   const { exe, modelo } = await preparar();
   return conTurno('chat', async () => {
@@ -157,14 +160,15 @@ async function preguntar({ asignatura, tema, mensaje, sesion, onTrozo, senal } =
     if (sesion) {
       try {
         const r = await cli.ejecutar({ ...op, prompt: promptSeguir, sesion });
-        return { texto: r.texto, sesion: r.sesion || sesion };
+        return { texto: r.texto, sesion: r.sesion || sesion, reiniciada: false };
       } catch (e) {
-        // La conversación ya no está en Claude Code (se borró su historial): se empieza otra.
-        if (!(e.codigo === 'claude-error' && /conversation|session/i.test(e.message))) throw e;
+        // Solo si la conversación ya no está en Claude Code (se borró su historial) se empieza otra.
+        // Cualquier otro error se muestra: reintentar desde cero gastaría el uso del plan dos veces.
+        if (e.codigo !== 'sin-conversacion') throw e;
       }
     }
     const r = await cli.ejecutar({ ...op, prompt: promptNuevo });
-    return { texto: r.texto, sesion: r.sesion };
+    return { texto: r.texto, sesion: r.sesion, reiniciada: !!sesion };
   });
 }
 

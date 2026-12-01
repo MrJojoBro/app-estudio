@@ -913,6 +913,7 @@
         api('/api/asignaturas/' + a.siglas + '/chat', { method: 'POST', body: { tema: selTema.value || null, mensaje: t, chat: idChat || null } })
           .then(function (r) {
             espera.remove();
+            if (r.reiniciada) pintarMensaje('sistema', 'Claude Code ya no tenía la conversación anterior, así que ha empezado una nueva: no recuerda los mensajes de antes.');
             pintarMensaje('claude', r.texto, r.html);
             // Conversación nueva: los siguientes mensajes continúan esta (sin volver a dibujar la vista)
             if (!idChat && r.chat) { idChat = r.chat; history.replaceState(null, '', ruta(a.siglas) + '/chat/' + r.chat); }
