@@ -913,9 +913,21 @@
         api('/api/asignaturas/' + a.siglas + '/chat', { method: 'POST', body: { tema: selTema.value || null, mensaje: t, chat: idChat || null } })
           .then(function (r) {
             espera.remove();
+            // Si el alumno se ha ido a otra página mientras Claude respondía, esta vista ya no está:
+            // no se toca la dirección (la respuesta ya está guardada en la conversación).
+            if (!document.body.contains(mensajes)) return;
+            if (r.reiniciada) pintarMensaje('sistema', 'Claude Code ya no tenía la conversación anterior, así que ha empezado una nueva: no recuerda los mensajes de antes.');
             pintarMensaje('claude', r.texto, r.html);
             // Conversación nueva: los siguientes mensajes continúan esta (sin volver a dibujar la vista)
-            if (!idChat && r.chat) { idChat = r.chat; history.replaceState(null, '', ruta(a.siglas) + '/chat/' + r.chat); }
+            if (!idChat && r.chat) {
+              idChat = r.chat;
+              history.replaceState(null, '', ruta(a.siglas) + '/chat/' + r.chat);
+              // La conversación nueva aparece en la lista de la izquierda
+              var vacia = $('.nota-pequena', lista);
+              if (vacia) vacia.remove();
+              tituloLista.after(enlaceNav(ruta(a.siglas) + '/chat/' + r.chat, t.replace(/\s+/g, ' ').slice(0, 60) + (t.length > 60 ? '…' : ''), true,
+                h('span', { class: 'nav-cuenta' }, fechaCorta(new Date().toISOString()))));
+            }
           })
           .catch(function (e) { espera.remove(); pintarMensaje('sistema', e.message); })
           .then(function () { esperando = false; enviar.disabled = false; });
@@ -924,16 +936,21 @@
       texto.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) mandar(); });
 
       if (idChat) {
+        // Mientras se carga la conversación no se puede enviar (el selector aún no tiene su tema)
+        esperando = true;
         api('/api/asignaturas/' + a.siglas + '/chats/' + idChat).then(function (c) {
+          if (!temaInicial) selTema.value = c.tema || '';
           c.mensajes.forEach(function (m) { pintarMensaje(m.rol, m.contenido, m.html); });
-        }).catch(function (e) { pintarMensaje('sistema', e.message); });
+        }).catch(function (e) { pintarMensaje('sistema', e.message); })
+          .then(function () { esperando = false; });
       } else {
         pintarMensaje('sistema', conectado ? 'Pregunta lo que quieras sobre ' + a.nombre + '.' : 'El chat estará disponible cuando se conecte Claude.');
       }
 
+      var tituloLista = h('p', { class: 'nav-grupo-titulo' }, 'Conversaciones');
       var lista = h('div', { class: 'chat-lista' },
         h('a', { class: 'boton', href: ruta(a.siglas) + '/chat', style: 'text-decoration:none;text-align:center' }, 'Nueva conversación'),
-        h('p', { class: 'nav-grupo-titulo' }, 'Conversaciones'),
+        tituloLista,
         chats.length ? chats.map(function (c) {
           return enlaceNav(ruta(a.siglas) + '/chat/' + c.id, c.titulo || ('Conversación ' + c.id), String(c.id) === String(idChat), h('span', { class: 'nav-cuenta' }, fechaCorta(c.creado)));
         }) : h('p', { class: 'nota-pequena' }, 'Aún no hay conversaciones.'));

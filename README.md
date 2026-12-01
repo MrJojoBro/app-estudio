@@ -171,7 +171,7 @@ Cómo trabaja Claude:
 - Lo hace **sin** `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` ni otras variables de autenticación (se quitan del entorno del proceso). Así nunca usa la API aunque tengas una clave en el sistema.
 - Antes de la primera petición, Claude Code dice qué credencial usa. Si no es la de la suscripción, la tarea se para.
 - No se usa `--bare`, porque en ese modo Claude Code no lee la sesión de la suscripción.
-- Funciona con `--permission-mode dontAsk` y sin tus ajustes, hooks, plugins ni servidores MCP de Claude Code (`--setting-sources project --strict-mcp-config`).
+- Funciona con `--permission-mode dontAsk` y sin tus ajustes, hooks, plugins ni servidores MCP de Claude Code (`--setting-sources "" --strict-mcp-config`). Tampoco lee ningún `.claude/settings.json` de las carpetas de `materiales/`.
 - Solo tiene las herramientas que necesita cada tarea:
   - **Chat, preguntas y exámenes:** solo lectura (Read, Glob, Grep).
   - **Análisis del material:** además puede escribir, pero solo dentro de `generado/`, y buscar en Internet las fuentes oficiales de las erratas.
