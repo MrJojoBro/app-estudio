@@ -203,7 +203,7 @@ function importarGenerado(siglas, log = () => {}) {
 /* ---------------- Registro completo (sin Claude) ---------------- */
 
 // Calcula el hash de teoria/ y ejercicios/, detecta cambios y vuelve a importar generado/.
-// Cuando se conecte Claude, aquí se le pasarán los ficheros nuevos o modificados.
+// Si Claude está conectado, la ruta del registro le pasa después los ficheros nuevos o modificados.
 function registrar(siglas, log = () => {}) {
   const carpeta = carpetaAsignatura(siglas);
   const anteriores = new Map(db.prepare('SELECT ruta, hash FROM ficheros WHERE asignatura = ?').all(siglas).map(r => [r.ruta, r.hash]));
@@ -247,7 +247,14 @@ function registrar(siglas, log = () => {}) {
   return resumen;
 }
 
+// Quita ficheros del registro para que el próximo registro los vuelva a tratar como nuevos
+// (se usa cuando el análisis con Claude no termina).
+function olvidarFicheros(siglas, rutas) {
+  const borrar = db.prepare('DELETE FROM ficheros WHERE asignatura = ? AND ruta = ?');
+  db.transaction(() => rutas.forEach(r => borrar.run(siglas, r)))();
+}
+
 module.exports = {
   MATERIALES, listarAsignaturas, leerAsignatura, carpetaAsignatura, rutaSegura,
-  recorrer, importarGenerado, registrar, sinTildes, textoPlano
+  recorrer, importarGenerado, registrar, olvidarFicheros, sinTildes, textoPlano
 };

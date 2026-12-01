@@ -4,6 +4,7 @@ const express = require('express');
 const { RAIZ } = require('./db');
 const M = require('./materiales');
 const api = require('./api');
+const claude = require('./claude/puente');
 
 const PUERTO = Number(process.env.PORT) || 3000;
 const HOST = '127.0.0.1'; // solo accesible desde este ordenador
@@ -33,5 +34,7 @@ for (const a of M.listarAsignaturas()) {
 
 app.listen(PUERTO, HOST, () => {
   console.log(`Estudio DAM en http://localhost:${PUERTO}`);
-  console.log('Conexión con Claude: pendiente (todavía no está activada).');
+  claude.comprobar().then(e => {
+    console.log('Conexión con Claude: ' + (e.conectado ? 'activa. ' : e.activado ? 'activada, pero con un problema. ' : 'desactivada. ') + (e.activado ? e.mensaje : 'Se activa en la aplicación con «Conectar».'));
+  }).catch(e => console.log('Conexión con Claude: no se ha podido comprobar (' + e.message + ').'));
 });

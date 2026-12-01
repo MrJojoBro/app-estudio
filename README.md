@@ -2,12 +2,12 @@
 
 Aplicación web local para estudiar las asignaturas de 2º DAM: temario en formato guía, preguntas de repaso con seguimiento, ejemplos, ejercicios registrados, chat con Claude y generador de exámenes.
 
-> **Estado:** la conexión con Claude **todavía no está activada**. El chat, la generación de preguntas, el análisis de material nuevo y el generador de exámenes muestran un aviso hasta que se conecte (ver «Conectar Claude más adelante»). Todo lo demás funciona.
+> **Claude:** el chat, las preguntas nuevas, el análisis del material nuevo y el generador de exámenes usan **tu Claude Code con la sesión de tu suscripción** (Pro, Max…), no la API de pago. Viene **desconectado**: se activa con el botón «Conectar» (ver «Conectar Claude»). Todo lo demás funciona sin Claude.
 
 ## Requisitos
 
 - Node.js 20 o superior (`node -v`).
-- Para más adelante: Claude Code instalado y con sesión iniciada con tu suscripción.
+- Para usar Claude: [Claude Code](https://code.claude.com/docs) instalado y con sesión iniciada con tu cuenta de Claude (Pro, Max…). No hace falta ninguna clave de API.
 
 ## Instalación y arranque
 
@@ -15,6 +15,8 @@ Aplicación web local para estudiar las asignaturas de 2º DAM: temario en forma
 npm install
 npm start
 ```
+
+`npm install` también activa el hook de git que impide subir credenciales (ver «Qué no se sube nunca»). Si ya tenías el proyecto instalado, actívalo con `npm run hooks`.
 
 Abre <http://localhost:3000>. El servidor solo escucha en `127.0.0.1`, es decir, solo es accesible desde tu ordenador. Para usar otro puerto: `PORT=3100 npm start` (en PowerShell: `$env:PORT=3100; npm start`).
 
@@ -31,15 +33,21 @@ estudio-dam/
 │  ├─ api.js            rutas /api
 │  ├─ db.js             esquema SQLite
 │  ├─ materiales.js     lectura de materiales/, hash de ficheros e importación de generado/
-│  └─ claude/puente.js  puente con Claude (pendiente de conectar)
+│  └─ claude/
+│     ├─ puente.js      lo que la aplicación le pide a Claude (chat, análisis, preguntas, exámenes)
+│     ├─ cli.js         lanza Claude Code en modo no interactivo (claude -p) con tu suscripción
+│     └─ config.js      si la conexión está activada en este ordenador (data/claude.json)
 ├─ public/              interfaz (HTML, CSS y JS sin framework)
-├─ data/estudio.db      progreso (se crea solo)
+├─ scripts/             comprobación de credenciales antes de cada commit
+├─ .githooks/           hook pre-commit (se activa con npm install)
+├─ data/                progreso (estudio.db) y ajustes de este ordenador; se crea solo y no se sube
 └─ materiales/
    ├─ AD/  PMDM/  DI/  PSP/  MO/  SGE/  SOS/  DSP/
    └─ <SIGLAS>/
       ├─ asignatura.json
       ├─ teoria/        tus apuntes (pdf, docx, md, html…)
       ├─ ejercicios/    tus prácticas, una carpeta por práctica
+      ├─ examenes/      enunciados de exámenes reales (modelo para el generador de exámenes)
       └─ generado/      lo que genera Claude (formato abajo)
 ```
 
@@ -59,6 +67,8 @@ Las asignaturas se detectan solas: cualquier carpeta de `materiales/` con un `as
   ]
 }
 ```
+
+Opcional: `"examenPorDefecto"` elige la modalidad con la que se abre el generador de exámenes de esa asignatura: `"mixto"` (tipo test, desarrollo y práctico; es la que se usa si no se pone), `"papel"` (programas escritos a mano) o `"practico"` (un programa en el ordenador, con el IDE pero sin Internet ni documentación).
 
 Algunas asignaturas ya traen los RA del currículo oficial (DI completo; AD y PSP en parte). En el resto están vacíos para que los completes tú.
 
@@ -118,17 +128,18 @@ Tipos: `test` (`correcta` = índice de la opción), `vf` (`true`/`false`), `comp
 
 ## Tu material (no viene en el repositorio)
 
-El repositorio solo trae la aplicación y la estructura de cada asignatura: su `asignatura.json` y las carpetas `teoria/`, `ejercicios/` y `generado/` vacías (con un `.gitkeep`). Los apuntes, las prácticas y las guías generadas son de cada usuario y **no se suben** (están en `.gitignore`), igual que tu progreso en `data/`. Así el repositorio pesa poco y cada uno trabaja solo con lo suyo.
+El repositorio solo trae la aplicación y la estructura de cada asignatura: su `asignatura.json` y las carpetas `teoria/`, `ejercicios/`, `examenes/` y `generado/` vacías (con un `.gitkeep`). Los apuntes, las prácticas, los exámenes y las guías generadas son de cada usuario y **no se suben** (están en `.gitignore`), igual que tu progreso en `data/`. Así el repositorio pesa poco y cada uno trabaja solo con lo suyo.
 
 Para añadir tu teoría:
 
 1. Copia tus apuntes (pdf, docx, md, html…) en `materiales/<SIGLAS>/teoria/`. Si quieres separarlos por temas, usa `teoria/tema-1/`, `teoria/tema-2/`…
 2. Copia tus prácticas en `materiales/<SIGLAS>/ejercicios/`, una carpeta por práctica.
-3. Rellena los RA y criterios en `materiales/<SIGLAS>/asignatura.json` si están vacíos.
-4. Genera la guía en `materiales/<SIGLAS>/generado/` con el formato de arriba (con Claude o a mano).
-5. En la app, entra en la asignatura y pulsa **Registrar / actualizar material**.
+3. Si tienes enunciados de exámenes reales, cópialos en `materiales/<SIGLAS>/examenes/`: el generador de exámenes los usará como modelo de formato, puntuación y penalizaciones.
+4. Rellena los RA y criterios en `materiales/<SIGLAS>/asignatura.json` si están vacíos.
+5. Genera la guía en `materiales/<SIGLAS>/generado/` con el formato de arriba (con Claude o a mano).
+6. En la app, entra en la asignatura y pulsa **Registrar / actualizar material**.
 
-Para añadir una asignatura nueva, crea `materiales/<SIGLAS>/` con su `asignatura.json` y las tres carpetas.
+Para añadir una asignatura nueva, crea `materiales/<SIGLAS>/` con su `asignatura.json` y las cuatro carpetas.
 
 ## Cómo funciona cada apartado
 
@@ -138,19 +149,56 @@ Para añadir una asignatura nueva, crea `materiales/<SIGLAS>/` con su `asignatur
 - **Preguntas de repaso**: muestra un resumen por tema y te deja elegir qué repasar (las que no dominas, solo las falladas, solo las que no has respondido…). Una pregunta cuenta como dominada si la última vez la acertaste.
 - **Ejemplos**: los ficheros de `generado/ejemplos/` y los ejemplos que guardes desde el chat.
 - **Ejercicios registrados**: cada carpeta de `ejercicios/`, con su ficha si existe.
-- **Chat** y **Generador de exámenes**: la interfaz, el historial y la validación de parámetros ya están hechos. Falta conectar Claude.
+- **Chat** y **Generador de exámenes** (con Claude conectado): el chat guarda cada conversación y la continúa; el generador tiene tres modalidades:
+  - **Tipo test/mixto**: preguntas de test, de desarrollo y prácticas, con su peso.
+  - **A papel**: ejercicios para escribir el programa a mano, con líneas para responder y rúbrica por puntos.
+  - **Práctico (sin Internet)**: un programa para hacer en el ordenador con el IDE, sin Internet ni documentación, con el formato de los exámenes reales de `examenes/`: RA y criterios con su peso, requisitos y penalizaciones, enunciado por apartados con datos de ejemplo, chuleta con los nombres de la API y, si se pide, un proyecto base que se descarga en un `.zip`.
 - **Impresión**: temas y exámenes se pueden imprimir o guardar en PDF desde el navegador.
 
-## Conectar Claude más adelante
+## Conectar Claude
 
-Todo pasa por `server/claude/puente.js`, que ahora lanza `ClaudeNoConectado`. Hay que implementar:
+La aplicación usa **Claude Code en modo no interactivo** (`claude -p`) con la sesión que tú inicias en Claude Code con tu cuenta de Claude. Lo que hace Claude aquí gasta del **uso de tu plan** (el mismo límite que compartes con claude.ai y Claude Code), **no** de la API de pago.
 
-| Función | La usa | Devuelve |
+1. Instala Claude Code (<https://code.claude.com/docs>) y abre una terminal nueva.
+2. Inicia sesión con tu cuenta de Claude: `claude auth login` (o `claude` y luego `/login`). El inicio de sesión lo hace Claude Code en el navegador; la aplicación no ve tu contraseña ni tu token.
+3. Arranca la aplicación (`npm start`) y pulsa **Conectar** en el aviso de Claude.
+
+Al pulsar «Conectar», la aplicación comprueba con `claude auth status` que la sesión es de una suscripción de claude.ai. Si Claude Code tiene configurada una clave de API, no se conecta.
+
+Cómo trabaja Claude:
+
+- Se lanza `claude -p` dentro de `materiales/<SIGLAS>/`, con el encargo por la entrada estándar.
+- Lo hace **sin** `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN` ni otras variables de autenticación (se quitan del entorno del proceso). Así nunca usa la API aunque tengas una clave en el sistema.
+- Antes de la primera petición, Claude Code dice qué credencial usa. Si no es la de la suscripción, la tarea se para.
+- No se usa `--bare`, porque en ese modo Claude Code no lee la sesión de la suscripción.
+- Funciona con `--permission-mode dontAsk` y sin tus ajustes, hooks, plugins ni servidores MCP de Claude Code (`--setting-sources project --strict-mcp-config`).
+- Solo tiene las herramientas que necesita cada tarea:
+  - **Chat, preguntas y exámenes:** solo lectura (Read, Glob, Grep).
+  - **Análisis del material:** además puede escribir, pero solo dentro de `generado/`, y buscar en Internet las fuentes oficiales de las erratas.
+- Solo hay una tarea de Claude a la vez. Si cierras la página, la tarea se para.
+
+| Función de `puente.js` | La usa | Hace |
 |---|---|---|
-| `estado()` | `/api/estado` | `{ conectado, mensaje }` |
-| `preguntar({ asignatura, tema, mensaje, sesion, onTrozo })` | `POST /api/asignaturas/:s/chat` | `{ texto, sesion }` |
-| `analizarMaterial({ asignatura, ficheros, onLog })` | Registro (ficheros nuevos o modificados) | escribe en `generado/` |
-| `generarPreguntas({ asignatura, tema, existentes, cuantas })` | `POST /api/asignaturas/:s/preguntas/generar` | lista de preguntas |
-| `generarExamen({ asignatura, parametros })` | `POST /api/asignaturas/:s/examenes` | `{ titulo, enunciado, solucion }` en Markdown |
+| `comprobar()` / `activar()` / `desactivar()` | `/api/estado`, `POST /api/claude/activar` y `/desactivar` | estado de la conexión: `{ activado, conectado, mensaje }` |
+| `preguntar({ asignatura, tema, mensaje, sesion })` | `POST /api/asignaturas/:s/chat` | responde y devuelve la sesión de Claude Code para continuar la conversación (`--resume`) |
+| `analizarMaterial({ asignatura, ficheros, onLog })` | Registro con «Analizar con Claude» marcado | escribe la guía en `generado/`; si falla, esos ficheros se vuelven a analizar en el próximo registro |
+| `generarPreguntas({ asignatura, tema, existentes, cuantas })` | `POST /api/asignaturas/:s/preguntas/generar` | 10 preguntas nuevas, que se guardan en `generado/preguntas/<tema>-claude.json` |
+| `generarExamen({ asignatura, modalidad, parametros, temas })` | `POST /api/asignaturas/:s/examenes` | `{ titulo, enunciado, solucion }` en Markdown y, en el práctico con proyecto base, `adjuntos` |
 
-Las tablas `chats`, `mensajes`, `examenes` y `ejemplos_guardados` ya existen en la base de datos.
+Opcional, en `data/claude.json`: `"modelo"` (un alias de Claude Code como `"sonnet"` u `"opus"`; si no se pone, el de tu plan) y `"rutaClaude"` (la ruta a `claude.exe` si no lo encuentra solo).
+
+Cada persona usa **su propia cuenta**: quien clone el repositorio tiene que instalar Claude Code e iniciar sesión con la suya. No compartas tu sesión ni tu cuenta.
+
+## Qué no se sube nunca
+
+- **Tu sesión de Claude.** La guarda Claude Code fuera del proyecto (`%USERPROFILE%\.claude\` en Windows y `~/.claude/` en Linux y macOS), así que `git add` no la puede coger. La aplicación no la lee ni la copia.
+- **`data/`.** Ahí están tu progreso y `data/claude.json`, que solo dice si la conexión está activada en tu ordenador; no tiene credenciales. Por eso un clon nuevo arranca desconectado.
+- **Por si acaso**, `.gitignore` excluye también `.env`, `*.credentials.json`, `.claude.json` y `.claude/settings.local.json`.
+- **Antes de cada commit**, el hook `.githooks/pre-commit` revisa lo que vas a subir. Bloquea el commit si encuentra:
+  - una clave o un token de Anthropic (`sk-ant-…`);
+  - una variable de credenciales con valor;
+  - un token OAuth;
+  - un `.env`, la base de datos o algo de `data/`.
+
+  Para revisar todo el repositorio, usa `npm run comprobar-secretos`.
+- **GitHub** también bloquea las claves de Anthropic al hacer push, pero solo en los repositorios **públicos**. En un repositorio privado, el hook es la protección.

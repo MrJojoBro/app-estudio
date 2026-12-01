@@ -11,6 +11,9 @@ body { margin: 0; background: var(--papel); color: var(--tinta); font-family: va
 .nav-enlace .punto-asig { width: 0.6rem; height: 0.6rem; border-radius: 3px; }
 .nav-subgrupo { margin-left: 0.7rem; padding-left: 0.4rem; border-left: 1px solid var(--linea); display: flex; flex-direction: column; gap: 0.05rem; }
 .nav-subgrupo .nav-grupo-titulo { margin-top: 0.55rem; }
+.nav-tema > span:first-child { padding-left: 1rem; text-indent: -1rem; }
+.nav-tema .nav-flecha { display: inline-block; width: 1rem; text-indent: 0; color: var(--tinta-tenue); font-size: 0.85em; }
+.nav-tema[aria-expanded="true"] .nav-flecha { color: var(--color-asig, var(--acento)); }
 .nav-enlace .nav-cuenta { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--tinta-tenue); font-weight: 400; }
 
 /* ---------- Avisos ---------- */
@@ -18,6 +21,9 @@ body { margin: 0; background: var(--papel); color: var(--tinta); font-family: va
 .aviso-claude::before { content: ""; flex: none; width: 0.6rem; height: 0.6rem; margin-top: 0.42rem; border-radius: 50%; background: var(--c-cuidado); }
 .aviso-claude.conectado::before { background: var(--c-comprueba); }
 .aviso-claude strong { color: var(--tinta); }
+.aviso-claude-botones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.55rem; }
+.casilla-claude { display: flex; gap: 0.5rem; align-items: flex-start; font-size: var(--t-s); color: var(--tinta-suave); margin: -0.4rem 0 1rem; }
+.casilla-claude input { margin-top: 0.2rem; }
 .vacio { border: 1px dashed var(--linea-fuerte); border-radius: var(--radio); padding: 1.2rem; text-align: center; color: var(--tinta-suave); background: var(--superficie); margin: 1rem 0; }
 .vacio strong { display: block; color: var(--tinta); font-family: var(--f-titulos); font-size: var(--t-m); margin-bottom: 0.3rem; }
 .error-vista { color: var(--c-fallo); }
@@ -134,10 +140,82 @@ a.chip-asig:hover { border-color: var(--acento); color: var(--acento); }
 .examen-cabecera { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 1rem; border-bottom: 2px solid var(--tinta); padding-bottom: 0.8rem; margin-bottom: 1rem; font-size: var(--t-s); }
 .historial { list-style: none; padding: 0; margin: 0.6rem 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .historial li { display: flex; justify-content: space-between; gap: 0.6rem; align-items: center; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); padding: 0.5rem 0.8rem; font-size: var(--t-s); }
+.historial-datos { display: inline-flex; align-items: center; gap: 0.7rem; flex: none; }
+.etiqueta-modalidad { font-family: var(--f-mono); font-size: var(--t-xs); border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 0.05rem 0.5rem; color: var(--tinta-suave); white-space: nowrap; }
+.etiqueta-modalidad.papel { border-color: var(--color-asig, var(--acento)); color: var(--color-asig, var(--acento-fuerte)); }
+.formulario .modalidad label { padding: 0.35rem 0.7rem; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--papel); cursor: pointer; }
+.formulario .modalidad label:has(input:checked) { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); font-weight: 700; }
+.formulario .solo-papel.nota-pequena { margin: -0.4rem 0 0; }
+.formulario .solo-practico.nota-pequena { margin: -0.4rem 0 0; }
+.formulario .solo-practico.nota-pequena p { margin: 0 0 0.3rem; }
+.etiqueta-modalidad.practico { border-color: var(--acento); color: var(--acento-fuerte); border-style: dashed; }
+
+/* Examen práctico: el enunciado de un examen real (RA y criterios, requisitos, enunciado y chuleta) */
+.examen-practico .examen-cabecera .examen-condiciones { grid-column: 1 / -1; color: var(--tinta-suave); font-style: italic; }
+.examen-practico-cuerpo { font-size: var(--t-s); }
+.examen-practico-cuerpo h2 { margin: 1.4rem 0 0.5rem; padding-bottom: 0.2rem; border-bottom: 1px solid var(--linea); }
+.examen-practico-cuerpo h3 { font-size: var(--t-s); margin: 1rem 0 0.3rem; }
+.examen-practico-cuerpo table, .examen-solucion table { border-collapse: collapse; margin: 0.5rem 0; }
+.examen-practico-cuerpo th, .examen-practico-cuerpo td, .examen-solucion th, .examen-solucion td { border: 1px solid var(--linea); padding: 0.25rem 0.55rem; text-align: left; vertical-align: top; }
+.examen-practico-cuerpo th, .examen-solucion th { background: var(--superficie-2, var(--papel)); }
+.examen-adjuntos { margin: 0.6rem 0; font-size: var(--t-s); }
+.examen-adjuntos ul { margin: 0.4rem 0 0; }
+
+/* Examen a papel: un bloque por ejercicio y, detrás, líneas para escribir el código a mano */
+.examen-papel .examen-cabecera .examen-nombre { grid-column: 1 / -1; padding-top: 0.9rem; border-bottom: 1px solid var(--tinta-suave); padding-bottom: 0.1rem; }
+.examen-intro { font-size: var(--t-s); }
+.examen-hoja pre, .examen-solucion pre { background: var(--superficie-2, var(--papel)); border: 1px solid var(--linea); border-radius: 4px; padding: 0.6rem 0.8rem; overflow-x: auto; font-size: var(--t-s); line-height: 1.45; }
+.examen-hoja pre code, .examen-solucion pre code { background: none; padding: 0; border: 0; font-size: inherit; }
+.ejercicio-papel { padding-top: 0.4rem; }
+.ejercicio-papel + .ejercicio-papel { border-top: 1px solid var(--linea); margin-top: 1.2rem; }
+.ejercicio-papel h2 { margin-top: 0.6rem; }
+.ejercicio-papel h3 { font-size: var(--t-s); margin: 0.9rem 0 0.3rem; }
+.espacio-respuesta { --alto-linea: 7mm; height: calc(var(--lineas, 12) * var(--alto-linea)); margin: 1rem 0 0.4rem;
+  border: 1px solid var(--linea); border-radius: 4px; background-color: var(--papel);
+  background-image: linear-gradient(to bottom, transparent calc(100% - 0.3mm), var(--linea-fuerte) calc(100% - 0.3mm));
+  background-size: 100% var(--alto-linea); background-repeat: repeat-y; }
 
 /* ---------- Impresión ---------- */
+@page examen-papel { size: A4; margin: 15mm; }
 @media print {
   .herramientas-pagina, .fila-botones, .aviso-claude, .formulario, .no-imprimir { display: none !important; }
   .examen-hoja { border: 0; padding: 0; }
   .examen-solucion { break-before: page; }
+  /* Examen a papel: cada ejercicio entero en una página si cabe (si no cabe en lo que queda, empieza en la siguiente) */
+  /* Página A4 con márgenes fijos para saber cuánto cabe: un ejercicio nunca pasa de una página
+     (267 mm de alto útil); si el enunciado es largo, el espacio con líneas se encoge hasta un mínimo de 6 líneas. */
+  .examen-papel { page: examen-papel; }
+  .examen-papel .ejercicio-papel { break-inside: avoid; border-top: 0; margin-top: 0; padding-top: 0.3rem;
+    display: flex; flex-direction: column; max-height: 264mm; }
+  .examen-papel .ejercicio-papel > * { flex: none; }
+  .examen-papel .ejercicio-papel > .espacio-respuesta { flex: 0 1 auto; min-height: calc(6 * var(--alto-linea)); }
+  .examen-papel .ejercicio-papel h2 { margin-top: 0.2rem; }
+  .examen-papel .espacio-respuesta { margin: 0.6rem 0 0; border-color: #b9b9b9; background-color: #fff;
+    background-image: linear-gradient(to bottom, transparent calc(100% - 0.3mm), #bdbdbd calc(100% - 0.3mm));
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .examen-papel ~ .examen-solucion:not([open]) { display: none; }
+  .examen-papel ~ .examen-solucion[open] { break-before: page; break-inside: auto; border: 0; }
+  .examen-papel ~ .examen-solucion[open] > summary { list-style: none; font-weight: 700; font-size: 1.2em; padding-left: 0; }
+  .examen-papel ~ .examen-solucion[open] > summary::before { content: none; }
+  .examen-papel pre, .examen-papel ~ .examen-solucion pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .examen-papel pre { margin: 0.3rem 0 0.5rem; padding: 0.4rem 0.6rem; font-size: 8.5pt; line-height: 1.35; }
+  .examen-papel pre code { background: none; padding: 0; border: 0; font-size: inherit; }
+  .examen-papel .ejercicio-papel p, .examen-papel .ejercicio-papel li { margin-top: 0.15rem; margin-bottom: 0.15rem; }
+  .examen-papel .espacio-respuesta { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .examen-papel ~ .examen-solucion pre { break-inside: auto; }
+  .examen-papel ~ .examen-solucion { page: examen-papel; }
+  .examen-papel ~ .examen-solucion table { width: 100%; table-layout: auto; break-inside: avoid; }
+  .examen-papel ~ .examen-solucion h2 { break-after: avoid; }
+  /* Examen práctico: A4, la chuleta empieza en una página nueva y la solución solo sale si está desplegada */
+  .examen-practico { page: examen-papel; }
+  .examen-practico pre, .examen-practico ~ .examen-solucion pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 8.5pt; line-height: 1.35; }
+  .examen-practico pre, .examen-practico table { break-inside: avoid; }
+  .examen-practico h2, .examen-practico h3 { break-after: avoid; }
+  .examen-practico h2.chuleta-examen { break-before: page; }
+  .examen-practico th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .examen-adjuntos { display: none; }
+  .examen-practico ~ .examen-solucion:not([open]) { display: none; }
+  .examen-practico ~ .examen-solucion[open] { break-before: page; border: 0; page: examen-papel; }
+  .examen-practico ~ .examen-solucion[open] > summary { list-style: none; font-weight: 700; font-size: 1.2em; padding-left: 0; }
+  .examen-practico ~ .examen-solucion[open] > summary::before { content: none; }
 }

@@ -145,8 +145,15 @@ CREATE TABLE IF NOT EXISTS examenes (
   enunciado TEXT NOT NULL,       -- Markdown
   solucion TEXT,                 -- Markdown
   fecha TEXT NOT NULL
+  -- adjuntos TEXT (se añade abajo si falta)
 );
 `);
+
+// Columnas añadidas después de crear la tabla (las bases de datos antiguas no las tienen).
+// adjuntos: JSON [{ ruta, contenido }] con el proyecto base y los datos de un examen práctico.
+if (!db.prepare('PRAGMA table_info(examenes)').all().some(c => c.name === 'adjuntos')) {
+  db.exec('ALTER TABLE examenes ADD COLUMN adjuntos TEXT');
+}
 
 function ahora() { return new Date().toISOString(); }
 

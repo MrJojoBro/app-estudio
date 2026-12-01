@@ -4,14 +4,43 @@
   "curso": "2º DAM",
   "color": "#eb6834",
   "orden": 2,
+  "examenPorDefecto": "papel",
   "ra": [
     {
       "codigo": "RA1",
-      "descripcion": "",
+      "descripcion": "Aplica tecnologías de desarrollo para dispositivos móviles evaluando sus características y capacidades.",
       "criterios": [
         {
           "letra": "a",
-          "descripcion": ""
+          "descripcion": "Se han analizado las limitaciones que plantea la ejecución de aplicaciones en los dispositivos móviles."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han identificado las tecnologías de desarrollo de aplicaciones para dispositivos móviles."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se han instalado, configurado y utilizado entornos de trabajo para el desarrollo de aplicaciones para dispositivos móviles."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se han identificado configuraciones que clasifican los dispositivos móviles en base a sus características."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se han descrito perfiles que establecen la relación entre el dispositivo y la aplicación."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se ha analizado la estructura de aplicaciones existentes para dispositivos móviles identificando las clases utilizadas."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se han realizado modificaciones sobre aplicaciones existentes."
+        },
+        {
+          "letra": "h",
+          "descripcion": "Se han utilizado emuladores para comprobar el funcionamiento de las aplicaciones."
         }
       ]
     }

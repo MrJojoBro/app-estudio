@@ -4,6 +4,7 @@
   "curso": "2º DAM",
   "color": "#2a78d6",
   "orden": 1,
+  "examenPorDefecto": "practico",
   "ra": [
     {
       "codigo": "RA1",

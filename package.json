@@ -6,7 +6,10 @@
   "type": "commonjs",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "prepare": "node scripts/instalar-hooks.js",
+    "hooks": "node scripts/instalar-hooks.js",
+    "comprobar-secretos": "node scripts/comprobar-secretos.js --todo"
   },
   "engines": {
     "node": ">=20"

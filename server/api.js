@@ -6,6 +6,7 @@ const { marked } = require('marked');
 const { db, ahora } = require('./db');
 const M = require('./materiales');
 const claude = require('./claude/puente');
+const { crearZip } = require('./zip');
 
 const api = express.Router();
 api.use(express.json({ limit: '1mb' }));
@@ -45,15 +46,47 @@ function lenguajeDe(ruta) {
   return mapa[ext] || 'none';
 }
 
-function noConectado(res) {
-  const e = claude.estado();
-  return res.status(503).json({ error: 'claude-no-conectado', mensaje: e.mensaje });
+// Respuesta para los errores de las tareas de Claude
+function errorClaude(res, e, tipo) {
+  if (res.headersSent) return;
+  if (e instanceof claude.ClaudeNoConectado) return res.status(503).json({ error: 'claude-no-conectado', mensaje: e.message });
+  if (e instanceof claude.ClaudeOcupado) return res.status(409).json({ error: 'claude-ocupado', mensaje: e.message });
+  if (e instanceof claude.ErrorClaude) {
+    const estado = e.codigo === 'limite' ? 429 : e.codigo === 'cancelado' ? 499 : 502;
+    return res.status(estado).json({ error: 'claude', codigo: e.codigo, mensaje: e.message });
+  }
+  return res.status(500).json({ error: tipo || 'error', mensaje: e.message });
+}
+
+// Señal que se activa si el navegador cierra la petición antes de terminar (para parar a Claude)
+function senalCierre(res) {
+  const c = new AbortController();
+  res.on('close', () => { if (!res.writableFinished) c.abort(); });
+  return c.signal;
+}
+
+function temaDe(siglas, id) {
+  return id ? db.prepare('SELECT id, numero, titulo FROM temas WHERE asignatura = ? AND id = ?').get(siglas, id) || null : null;
 }
 
 /* ---------------- Estado general ---------------- */
 
-api.get('/estado', (req, res) => {
-  res.json({ claude: claude.estado() });
+// Las rutas async pasan sus errores a Express con esto (Express 4 no recoge los de las promesas)
+const asincrona = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+api.get('/estado', asincrona(async (req, res) => {
+  res.json({ claude: await claude.comprobar({ forzar: req.query.comprobar === '1' }) });
+}));
+
+/* ---------------- Conexión con Claude (Claude Code con la sesión de la suscripción) ---------------- */
+
+api.post('/claude/activar', asincrona(async (req, res) => {
+  const e = await claude.activar();
+  res.status(e.conectado ? 200 : 409).json({ claude: e, mensaje: e.conectado ? null : e.mensaje });
+}));
+
+api.post('/claude/desactivar', (req, res) => {
+  res.json({ claude: claude.desactivar() });
 });
 
 /* ---------------- Asignaturas ---------------- */
@@ -111,21 +144,51 @@ api.post('/asignaturas/:s/acceso', (req, res) => {
 
 /* ---------------- Registro (streaming con Server-Sent Events) ---------------- */
 
-api.get('/asignaturas/:s/registrar', (req, res) => {
+// ?analizar=1: además, Claude analiza los ficheros nuevos o modificados y escribe la guía en generado/.
+api.get('/asignaturas/:s/registrar', asincrona(async (req, res) => {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
   res.flushHeaders();
-  const enviar = (evento, datos) => res.write(`event: ${evento}\ndata: ${JSON.stringify(datos)}\n\n`);
+  const enviar = (evento, datos) => { if (!res.writableEnded) res.write(`event: ${evento}\ndata: ${JSON.stringify(datos)}\n\n`); };
+  const log = linea => enviar('log', linea);
+  const senal = senalCierre(res);
+  const s = req.params.s;
+  // Línea de vida mientras Claude trabaja (el análisis puede tardar mucho sin escribir nada)
+  const latido = setInterval(() => { if (!res.writableEnded) res.write(': latido\n\n'); }, 25000);
   try {
-    const resumen = M.registrar(req.params.s, linea => enviar('log', linea));
-    if (resumen.ficheros.nuevos.length || resumen.ficheros.modificados.length) {
-      enviar('log', 'Análisis con Claude de los ficheros nuevos o modificados: pendiente (la conexión con Claude aún no está activada).');
+    const resumen = M.registrar(s, log);
+    const cambiados = [...resumen.ficheros.nuevos, ...resumen.ficheros.modificados];
+    if (cambiados.length) {
+      if (req.query.analizar !== '1') {
+        const e = claude.estado();
+        log(e.conectado
+          ? 'Análisis con Claude: no pedido (la casilla estaba desmarcada). Estos ficheros ya quedan registrados.'
+          : 'Análisis con Claude: la conexión con Claude no está activada. Prepara la guía de generado/ a mano o conecta Claude.');
+      } else {
+        log(`Análisis con Claude de ${cambiados.length} fichero(s). Puede tardar bastante y gasta del uso de tu plan.`);
+        try {
+          await claude.analizarMaterial({ asignatura: req.asignatura, ficheros: cambiados, onLog: log, senal });
+          log('Importando lo que ha escrito Claude en generado/…');
+          resumen.contenido = M.importarGenerado(s, log);
+          resumen.contenido.avisos.forEach(a => log(`Aviso: ${a}`));
+          resumen.claude = 'hecho';
+        } catch (e) {
+          // Se olvidan esos ficheros para que el próximo registro los vuelva a pasar a Claude.
+          M.olvidarFicheros(s, cambiados);
+          resumen.claude = 'error';
+          log(`Aviso: el análisis con Claude no se ha completado: ${e.message}`);
+          log('Aviso: esos ficheros se volverán a analizar en el próximo registro. Lo que Claude haya escrito ya en generado/ se ha quedado.');
+          resumen.contenido = M.importarGenerado(s, () => {});
+        }
+        db.prepare('UPDATE registros SET resumen = ? WHERE id = (SELECT MAX(id) FROM registros WHERE asignatura = ?)').run(JSON.stringify(resumen), s);
+      }
     }
     enviar('fin', resumen);
   } catch (e) {
     enviar('error', e.message);
   }
+  clearInterval(latido);
   res.end();
-});
+}));
 
 api.get('/asignaturas/:s/registros', (req, res) => {
   const filas = db.prepare('SELECT id, fecha, resumen FROM registros WHERE asignatura = ? ORDER BY id DESC LIMIT 20').all(req.params.s);
@@ -243,7 +306,32 @@ api.post('/asignaturas/:s/preguntas/:id/respuesta', (req, res) => {
   res.json({ ok: true });
 });
 
-api.post('/asignaturas/:s/preguntas/generar', (req, res) => noConectado(res));
+// Preguntas nuevas de un tema con Claude. Se guardan en generado/preguntas/<tema>-claude.json
+// (aparte de las del registro, para no tocar ese fichero) y se importan.
+api.post('/asignaturas/:s/preguntas/generar', asincrona(async (req, res) => {
+  const s = req.params.s;
+  const tema = temaDe(s, (req.body || {}).tema);
+  if (!tema) return res.status(400).json({ error: 'parametros', mensaje: 'Elige un tema.' });
+  const existentes = db.prepare('SELECT tipo, enunciado FROM preguntas WHERE asignatura = ? AND tema = ? AND activa = 1').all(s, tema.id)
+    .map(p => ({ tipo: p.tipo, enunciado: M.textoPlano(p.enunciado) }));
+  try {
+    const nuevas = await claude.generarPreguntas({ asignatura: req.asignatura, tema, existentes, cuantas: 10, senal: senalCierre(res) });
+    if (!nuevas.length) return res.status(502).json({ error: 'claude', mensaje: 'Claude no ha devuelto preguntas válidas. Vuelve a intentarlo.' });
+    const dir = path.join(M.carpetaAsignatura(s), 'generado', 'preguntas');
+    const fichero = path.join(dir, tema.id + '-claude.json');
+    let lista = [];
+    try { lista = JSON.parse(fs.readFileSync(fichero, 'utf8')); } catch (e) { lista = []; }
+    if (!Array.isArray(lista)) lista = [];
+    const marca = Date.now().toString(36);
+    nuevas.forEach((q, i) => lista.push({ id: `${s.toLowerCase()}-${tema.id}-c${marca}-${String(i + 1).padStart(2, '0')}`, tema: tema.id, ...q }));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(fichero, JSON.stringify(lista, null, 2) + '\n');
+    M.importarGenerado(s);
+    res.json({ nuevas: nuevas.length, fichero: path.relative(M.carpetaAsignatura(s), fichero).split(path.sep).join('/') });
+  } catch (e) {
+    errorClaude(res, e, 'preguntas');
+  }
+}));
 
 /* ---------------- Ejemplos ---------------- */
 
@@ -338,7 +426,7 @@ api.get('/asignaturas/:s/ejercicios/conjuntas', (req, res) => {
   res.json(tareasConjuntasCon(req.params.s));
 });
 
-/* ---------------- Chat (pendiente de conectar Claude) ---------------- */
+/* ---------------- Chat con Claude ---------------- */
 
 api.get('/asignaturas/:s/chats', (req, res) => {
   res.json(db.prepare('SELECT id, tema, titulo, creado FROM chats WHERE asignatura = ? ORDER BY id DESC').all(req.params.s));
@@ -352,7 +440,37 @@ api.get('/asignaturas/:s/chats/:id', (req, res) => {
   res.json(chat);
 });
 
-api.post('/asignaturas/:s/chat', (req, res) => noConectado(res));
+// Mensaje al chat. Si no se pasa «chat», empieza una conversación nueva.
+// Devuelve { chat, texto, html }.
+api.post('/asignaturas/:s/chat', asincrona(async (req, res) => {
+  const s = req.params.s;
+  const p = req.body || {};
+  const mensaje = typeof p.mensaje === 'string' ? p.mensaje.trim() : '';
+  if (!mensaje || mensaje.length > 20000) return res.status(400).json({ error: 'parametros', mensaje: 'Escribe un mensaje (como mucho 20 000 caracteres).' });
+  let chat = null;
+  if (p.chat) {
+    chat = db.prepare('SELECT * FROM chats WHERE asignatura = ? AND id = ?').get(s, p.chat);
+    if (!chat) return res.status(404).json({ error: 'No existe la conversación' });
+  }
+  const tema = temaDe(s, p.tema);
+  try {
+    const r = await claude.preguntar({ asignatura: req.asignatura, tema, mensaje, sesion: chat ? chat.sesion_claude : null, senal: senalCierre(res) });
+    const fecha = ahora();
+    if (!chat) {
+      const titulo = mensaje.replace(/\s+/g, ' ').slice(0, 60) + (mensaje.length > 60 ? '…' : '');
+      const id = db.prepare('INSERT INTO chats (asignatura, tema, titulo, sesion_claude, creado) VALUES (?,?,?,?,?)').run(s, tema ? tema.id : null, titulo, r.sesion, fecha).lastInsertRowid;
+      chat = { id };
+    } else if (r.sesion && r.sesion !== chat.sesion_claude) {
+      db.prepare('UPDATE chats SET sesion_claude = ? WHERE id = ?').run(r.sesion, chat.id);
+    }
+    const ins = db.prepare('INSERT INTO mensajes (chat, rol, contenido, fecha) VALUES (?,?,?,?)');
+    ins.run(chat.id, 'usuario', mensaje, fecha);
+    ins.run(chat.id, 'claude', r.texto, ahora());
+    res.json({ chat: chat.id, texto: r.texto, html: marked.parse(r.texto) });
+  } catch (e) {
+    errorClaude(res, e, 'chat');
+  }
+}));
 
 /* ---------------- Exámenes ---------------- */
 
@@ -361,13 +479,43 @@ api.get('/asignaturas/:s/examenes', (req, res) => {
     .map(e => ({ ...e, parametros: JSON.parse(e.parametros) })));
 });
 
+// Exámenes reales que sirven de modelo: materiales/<SIGLAS>/examenes/ (enunciados de cursos anteriores, etc.)
+function modelosExamen(siglas) {
+  const base = path.join(M.carpetaAsignatura(siglas), 'examenes');
+  return M.recorrer(base, base, []).filter(r => !r.endsWith('.gitkeep'))
+    .map(r => ({ ruta: 'examenes/' + r, tamano: fs.statSync(path.join(base, r)).size }));
+}
+
+api.get('/asignaturas/:s/examenes-modelo', (req, res) => {
+  res.json(modelosExamen(req.params.s));
+});
+
+function adjuntosDe(e) {
+  try { return e.adjuntos ? JSON.parse(e.adjuntos) : []; } catch (err) { return []; }
+}
+
 api.get('/asignaturas/:s/examenes/:id', (req, res) => {
   const e = db.prepare('SELECT * FROM examenes WHERE asignatura = ? AND id = ?').get(req.params.s, req.params.id);
   if (!e) return res.status(404).json({ error: 'No existe' });
+  const adjuntos = adjuntosDe(e);
+  delete e.adjuntos;
   res.json({
     ...e, parametros: JSON.parse(e.parametros),
-    enunciadoHtml: marked.parse(e.enunciado), solucionHtml: e.solucion ? marked.parse(e.solucion) : null
+    enunciadoHtml: marked.parse(e.enunciado), solucionHtml: e.solucion ? marked.parse(e.solucion) : null,
+    adjuntos: adjuntos.map(a => ({ ruta: a.ruta, tamano: Buffer.byteLength(String(a.contenido), 'utf8') }))
   });
+});
+
+// Proyecto base y datos del examen práctico, en un .zip
+api.get('/asignaturas/:s/examenes/:id/adjuntos.zip', (req, res) => {
+  const e = db.prepare('SELECT id, titulo, adjuntos FROM examenes WHERE asignatura = ? AND id = ?').get(req.params.s, req.params.id);
+  if (!e) return res.status(404).json({ error: 'No existe' });
+  const adjuntos = adjuntosDe(e).filter(a => a && typeof a.ruta === 'string' && !a.ruta.split(/[\\/]/).includes('..'));
+  if (!adjuntos.length) return res.status(404).json({ error: 'Este examen no tiene ficheros adjuntos' });
+  const nombre = (req.params.s + '-examen-' + e.id).toLowerCase();
+  res.set('Content-Type', 'application/zip');
+  res.set('Content-Disposition', 'attachment; filename="' + nombre + '.zip"');
+  res.send(crearZip(adjuntos.map(a => ({ ruta: nombre + '/' + a.ruta.replace(/^[\\/]+/, ''), contenido: a.contenido }))));
 });
 
 api.delete('/asignaturas/:s/examenes/:id', (req, res) => {
@@ -375,14 +523,40 @@ api.delete('/asignaturas/:s/examenes/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-api.post('/asignaturas/:s/examenes', (req, res) => {
+api.post('/asignaturas/:s/examenes', asincrona(async (req, res) => {
   const p = req.body || {};
+  // Modalidad: «mixto» (test, desarrollo y práctico), «papel» (programas escritos a mano) o
+  // «practico» (un programa en el ordenador, sin Internet ni documentación).
+  // Los exámenes antiguos no la guardan: se tratan como «mixto».
+  const modalidad = ['papel', 'practico'].includes(p.modalidad) ? p.modalidad : 'mixto';
   const errores = [];
   if (!Array.isArray(p.temas) || !p.temas.length) errores.push('Elige al menos un tema.');
-  if (!(p.preguntas >= 1 && p.preguntas <= 50)) errores.push('El número de preguntas debe estar entre 1 y 50.');
-  if (!Array.isArray(p.tipos) || !p.tipos.length) errores.push('Elige al menos un tipo de pregunta.');
+  if (modalidad === 'papel') {
+    if (!(Number.isInteger(p.ejercicios) && p.ejercicios >= 1 && p.ejercicios <= 6)) errores.push('El número de ejercicios debe estar entre 1 y 6.');
+  } else if (modalidad === 'practico') {
+    if (!(Number.isInteger(p.duracion) && p.duracion >= 30 && p.duracion <= 300)) errores.push('La duración debe estar entre 30 y 300 minutos.');
+  } else {
+    if (!(p.preguntas >= 1 && p.preguntas <= 50)) errores.push('El número de preguntas debe estar entre 1 y 50.');
+    if (!Array.isArray(p.tipos) || !p.tipos.length) errores.push('Elige al menos un tipo de pregunta.');
+  }
   if (errores.length) return res.status(400).json({ error: 'parametros', errores });
-  return noConectado(res);
-});
+  const parametros = modalidad === 'papel'
+    ? { modalidad, temas: p.temas, ejercicios: p.ejercicios, dificultad: p.dificultad, duracion: p.duracion, incluirSolucion: !!p.incluirSolucion }
+    : modalidad === 'practico'
+      ? { modalidad, temas: p.temas, dificultad: p.dificultad, duracion: p.duracion, chuleta: !!p.chuleta, proyectoBase: !!p.proyectoBase,
+          incluirSolucion: !!p.incluirSolucion, modelos: modelosExamen(req.params.s).map(m => m.ruta) }
+      : { ...p, modalidad };
+  try {
+    const temas = parametros.temas.map(id => temaDe(req.params.s, id)).filter(Boolean);
+    const examen = await claude.generarExamen({ asignatura: req.asignatura, modalidad, parametros, temas, senal: senalCierre(res) });
+    const adjuntos = modalidad === 'practico' && parametros.proyectoBase && Array.isArray(examen.adjuntos) ? examen.adjuntos : [];
+    const r = db.prepare('INSERT INTO examenes (asignatura, titulo, parametros, enunciado, solucion, fecha, adjuntos) VALUES (?,?,?,?,?,?,?)')
+      .run(req.params.s, examen.titulo, JSON.stringify(parametros), examen.enunciado, parametros.incluirSolucion ? (examen.solucion || null) : null, ahora(),
+        adjuntos.length ? JSON.stringify(adjuntos) : null);
+    res.json({ id: r.lastInsertRowid });
+  } catch (e) {
+    errorClaude(res, e, 'examen');
+  }
+}));
 
 module.exports = api;

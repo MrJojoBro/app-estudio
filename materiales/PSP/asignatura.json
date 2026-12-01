@@ -4,6 +4,7 @@
   "curso": "2º DAM",
   "color": "#0d6c66",
   "orden": 4,
+  "examenPorDefecto": "papel",
   "ra": [
     {
       "codigo": "RA1",
@@ -11,39 +12,115 @@
       "criterios": [
         {
           "letra": "a",
-          "descripcion": "Características de la programación concurrente y dónde se usa"
+          "descripcion": "Se han reconocido las características de la programación concurrente y sus ámbitos de aplicación."
         },
         {
           "letra": "b",
-          "descripcion": "Diferencias entre programación paralela y distribuida"
+          "descripcion": "Se han identificado las diferencias entre programación paralela y programación distribuida, sus ventajas e inconvenientes."
         },
         {
           "letra": "c",
-          "descripcion": "Características de los procesos y cómo los ejecuta el sistema operativo"
+          "descripcion": "Se han analizado las características de los procesos y de su ejecución por el sistema operativo."
         },
         {
           "letra": "d",
-          "descripcion": "Hilos y su relación con los procesos"
+          "descripcion": "Se han caracterizado los hilos de ejecución y descrito su relación con los procesos."
         },
         {
           "letra": "e",
-          "descripcion": "Clases para crear subprocesos"
+          "descripcion": "Se han utilizado clases para programar aplicaciones que crean subprocesos."
         },
         {
           "letra": "f",
-          "descripcion": "Compartir información con los subprocesos"
+          "descripcion": "Se han utilizado mecanismos para compartir información con los subprocesos iniciados."
         },
         {
           "letra": "g",
-          "descripcion": "Sincronizar y obtener el valor devuelto por los subprocesos"
+          "descripcion": "Se han utilizado mecanismos para sincronizar y obtener el valor devuelto por los subprocesos iniciados."
         },
         {
           "letra": "h",
-          "descripcion": "Aplicaciones con varios procesos trabajando en paralelo"
+          "descripcion": "Se han desarrollado aplicaciones que gestionen y utilicen procesos para la ejecución de varias tareas en paralelo."
         },
         {
           "letra": "i",
-          "descripcion": "Depurar y documentar"
+          "descripcion": "Se han depurado y documentado las aplicaciones desarrolladas."
+        }
+      ]
+    },
+    {
+      "codigo": "RA2",
+      "descripcion": "Desarrolla aplicaciones compuestas por varios hilos de ejecución analizando y aplicando librerías específicas del lenguaje de programación.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Se han identificado situaciones en las que resulte útil la utilización de varios hilos en un programa."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Se han reconocido los mecanismos para crear, iniciar y finalizar hilos."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Se han programado aplicaciones que implementen varios hilos."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Se han identificado los posibles estados de ejecución de un hilo y programado aplicaciones que los gestionen."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Se han utilizado mecanismos para compartir información entre varios hilos de un mismo proceso."
+        },
+        {
+          "letra": "f",
+          "descripcion": "Se han desarrollado programas formados por varios hilos sincronizados mediante técnicas específicas."
+        },
+        {
+          "letra": "g",
+          "descripcion": "Se ha establecido y controlado la prioridad de cada uno de los hilos de ejecución."
+        },
+        {
+          "letra": "h",
+          "descripcion": "Se han depurado y documentado los programas desarrollados."
+        },
+        {
+          "letra": "i",
+          "descripcion": "Se ha analizado el contexto de ejecución de los hilos."
+        },
+        {
+          "letra": "j",
+          "descripcion": "Se han analizado librerías específicas del lenguaje de programación que permiten la programación multihilo."
+        },
+        {
+          "letra": "k",
+          "descripcion": "Se han reconocido los problemas derivados de la compartición de información entre los hilos de un mismo proceso."
+        }
+      ]
+    },
+    {
+      "codigo": "RA3",
+      "descripcion": "Programa mecanismos de comunicación en red empleando sockets y analizando el escenario de ejecución.",
+      "criterios": [
+        {
+          "letra": "a",
+          "descripcion": "Utiliza sockets para programar una aplicación cliente que se comunique con un servidor."
+        },
+        {
+          "letra": "b",
+          "descripcion": "Desarrolla una aplicación servidor en red y verifica su funcionamiento."
+        },
+        {
+          "letra": "c",
+          "descripcion": "Desarrolla aplicaciones que utilizan sockets para intercambiar información."
+        },
+        {
+          "letra": "d",
+          "descripcion": "Utiliza hilos para posibilitar la comunicación simultánea de varios clientes con el servidor."
+        },
+        {
+          "letra": "e",
+          "descripcion": "Depura y documenta las aplicaciones desarrolladas."
         }
       ]
     }

@@ -1,17 +1,35 @@
 # Dependencias
 node_modules/
 
-# Progreso de cada usuario (la base de datos se crea sola al arrancar)
+# Progreso de cada usuario (la base de datos se crea sola al arrancar) y si la conexión con Claude
+# está activada en este ordenador (data/claude.json): un clon nuevo arranca siempre desconectado.
 data/
+
+# Credenciales y ajustes personales: no se suben nunca.
+# La sesión de Claude la guarda Claude Code fuera del proyecto (%USERPROFILE%\.claude o ~/.claude);
+# esto es por si alguien copia aquí un token o un .env por error. Además, el hook .githooks/pre-commit
+# bloquea el commit si encuentra una clave o un token (ver scripts/comprobar-secretos.js).
+.env
+.env.*
+!.env.example
+.credentials.json
+*.credentials.json
+.claude.json
+.claude/settings.local.json
+
+# Lo que deja Claude (Cowork) al trabajar en el proyecto
+Claude outputs/
 
 # Material de cada usuario: cada uno sube su propia teoría y sus prácticas.
 # Solo se versiona la estructura (asignatura.json y las carpetas vacías con .gitkeep).
 materiales/*/teoria/*
 materiales/*/ejercicios/*
 materiales/*/generado/*
+materiales/*/examenes/*
 !materiales/*/teoria/.gitkeep
 !materiales/*/ejercicios/.gitkeep
 !materiales/*/generado/.gitkeep
+!materiales/*/examenes/.gitkeep
 
 # Carpeta temporal de importación
 _importar/

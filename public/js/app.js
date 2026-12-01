@@ -12,9 +12,11 @@
   var menu = $('#menu');
 
   var estado = {
-    claude: null,          // { conectado, mensaje }
+    claude: null,          // { activado, conectado, mensaje }
     asignatura: null,      // detalle de la asignatura abierta
-    rutaActual: null
+    rutaActual: null,
+    plegados: {},          // { 'PSP': { 'tema-2': true } } temas plegados por el usuario en el menú
+    menuTema: null         // 'PSP/tema-2': tema de la última página dibujada en el menú
   };
 
   /* ================================================================
@@ -69,10 +71,31 @@
     return h('div', { class: 'vacio' }, h('strong', null, titulo), texto ? h('span', null, texto) : null);
   }
 
+  // Aviso del estado de la conexión con Claude, con los botones para conectar o desconectar.
+  // La conexión usa Claude Code con la sesión de la suscripción del usuario (nunca la API).
   function avisoClaude(extra) {
-    var c = estado.claude || { conectado: false, mensaje: 'La conexión con Claude todavía no está activada.' };
+    var c = estado.claude || { activado: false, conectado: false, mensaje: '' };
+    var titulo = c.conectado ? 'Claude conectado. ' : c.activado ? 'Claude: hay un problema con la conexión. ' : 'Claude: desconectado. ';
+    var botones = h('span', { class: 'aviso-claude-botones' });
+    function boton(texto, url, metodo) {
+      var b = h('button', { class: 'boton', type: 'button' }, texto);
+      b.addEventListener('click', function () {
+        $$('button', botones).forEach(function (x) { x.disabled = true; });
+        b.textContent = 'Comprobando…';
+        api(url, { method: metodo })
+          .then(function (r) { estado.claude = r.claude; })
+          .catch(function (e) { estado.claude = (e.datos && e.datos.claude) || { activado: false, conectado: false, mensaje: e.message }; })
+          .then(enrutar);
+      });
+      return b;
+    }
+    if (!c.activado) botones.appendChild(boton('Conectar', '/api/claude/activar', 'POST'));
+    else {
+      if (!c.conectado) botones.appendChild(boton('Volver a comprobar', '/api/estado?comprobar=1', 'GET'));
+      botones.appendChild(boton('Desconectar', '/api/claude/desactivar', 'POST'));
+    }
     return h('div', { class: 'aviso-claude' + (c.conectado ? ' conectado' : '') },
-      h('div', null, h('strong', null, c.conectado ? 'Claude conectado. ' : 'Claude: pendiente de conectar. '), c.mensaje, extra ? ' ' + extra : ''));
+      h('div', null, h('strong', null, titulo), c.mensaje || '', extra ? ' ' + extra : '', botones));
   }
 
   function resaltar(raiz) {
@@ -145,20 +168,44 @@
 
     var gTemario = h('div', { class: 'nav-grupo' }, h('p', { class: 'nav-grupo-titulo' }, 'Temario'));
     gTemario.appendChild(enlaceNav(base, 'Resumen y registro', seccion === 'resumen'));
+    var plegados = estado.plegados[a.siglas] || (estado.plegados[a.siglas] = {});
+    // Si llegas a una página de un tema plegado desde otro sitio (otro tema, el buscador, un enlace),
+    // ese tema se despliega. Si cambias de página dentro del mismo tema, se respeta lo que plegaste.
+    var claveMenu = paginaActual ? a.siglas + '/' + temaActual : null;
+    if (claveMenu && claveMenu !== estado.menuTema) delete plegados[temaActual];
+    estado.menuTema = claveMenu;
     a.temas.forEach(function (t) {
       var primera = t.paginas[0];
-      gTemario.appendChild(enlaceNav(primera ? base + '/tema/' + t.id + '/' + primera.id : base, (t.numero != null ? t.numero + ' · ' : '') + t.titulo,
-        temaActual === t.id && !paginaActual, h('span', { class: 'nav-cuenta' }, t.estudiadas + '/' + t.paginas.length)));
-      if (temaActual === t.id) {
-        var sub = h('div', { class: 'nav-subgrupo' });
-        var grupoPrevio = null;
-        t.paginas.forEach(function (pg) {
-          if (pg.grupo && pg.grupo !== grupoPrevio) { sub.appendChild(h('p', { class: 'nav-grupo-titulo' }, pg.grupo)); grupoPrevio = pg.grupo; }
-          sub.appendChild(enlaceNav(base + '/tema/' + t.id + '/' + pg.id, pg.titulo, pg.id === paginaActual,
-            h('span', { class: 'nav-hecho' + (pg.estudiada ? ' si' : ''), 'aria-hidden': 'true', 'data-hecho': t.id + '/' + pg.id })));
-        });
-        gTemario.appendChild(sub);
-      }
+      var tieneSub = temaActual === t.id;
+      var desplegado = tieneSub && !plegados[t.id];
+      var flecha = h('span', { class: 'nav-flecha', 'aria-hidden': 'true' }, desplegado ? '▾' : '▸');
+      var titulo = enlaceNav(primera ? base + '/tema/' + t.id + '/' + primera.id : base, (t.numero != null ? t.numero + ' · ' : '') + t.titulo,
+        temaActual === t.id && !paginaActual, h('span', { class: 'nav-cuenta' }, t.estudiadas + '/' + t.paginas.length));
+      titulo.classList.add('nav-tema');
+      titulo.firstChild.prepend(flecha);
+      titulo.setAttribute('aria-expanded', desplegado ? 'true' : 'false');
+      gTemario.appendChild(titulo);
+      if (!tieneSub) return; // plegado y sin páginas dibujadas: al pulsarlo se va a su primera página, como siempre
+      var sub = h('div', { class: 'nav-subgrupo', id: 'nav-sub-' + t.id });
+      sub.hidden = !desplegado;
+      titulo.setAttribute('aria-controls', sub.id);
+      var grupoPrevio = null;
+      t.paginas.forEach(function (pg) {
+        if (pg.grupo && pg.grupo !== grupoPrevio) { sub.appendChild(h('p', { class: 'nav-grupo-titulo' }, pg.grupo)); grupoPrevio = pg.grupo; }
+        sub.appendChild(enlaceNav(base + '/tema/' + t.id + '/' + pg.id, pg.titulo, pg.id === paginaActual,
+          h('span', { class: 'nav-hecho' + (pg.estudiada ? ' si' : ''), 'aria-hidden': 'true', 'data-hecho': t.id + '/' + pg.id })));
+      });
+      gTemario.appendChild(sub);
+      // Pulsar el título de este tema lo pliega o lo despliega sin cambiar de página
+      titulo.addEventListener('click', function (ev) {
+        if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+        ev.preventDefault();
+        var abrir = sub.hidden;
+        sub.hidden = !abrir;
+        if (abrir) delete plegados[t.id]; else plegados[t.id] = true;
+        titulo.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        flecha.textContent = abrir ? '▾' : '▸';
+      });
     });
     nav.appendChild(gTemario);
 
@@ -386,12 +433,18 @@
     // Registro
     nodos.push(h('h2', { id: 'resumen-registro' }, 'Registro del material'));
     nodos.push(h('p', null, 'Revisa ', h('code', null, 'teoria/'), ' y ', h('code', null, 'ejercicios/'), ' (detecta ficheros nuevos, modificados o eliminados por su hash) y vuelve a cargar lo que haya en ', h('code', null, 'generado/'), '.'));
-    nodos.push(avisoClaude('Mientras tanto, el registro solo detecta los cambios y carga el contenido de generado/.'));
+    var conectado = !!(estado.claude && estado.claude.conectado);
+    nodos.push(avisoClaude(conectado ? '' : 'Sin conexión, el registro solo detecta los cambios y carga el contenido de generado/.'));
     var log = h('pre', { class: 'terminal registro-log', hidden: true }, h('code'));
     var boton = h('button', { class: 'boton primario', type: 'button' }, 'Registrar / actualizar material');
     var ultimo = h('span', { class: 'nota-pequena' }, a.ultimoRegistro ? 'Último registro: ' + fechaCorta(a.ultimoRegistro.fecha) : 'Todavía no se ha registrado nunca.');
-    boton.addEventListener('click', function () { registrar(boton, log, ultimo); });
+    var analizar = h('input', { type: 'checkbox', checked: true });
+    boton.addEventListener('click', function () { registrar(boton, log, ultimo, conectado && analizar.checked); });
     nodos.push(h('div', { class: 'fila-botones' }, boton, ultimo));
+    if (conectado) {
+      nodos.push(h('label', { class: 'casilla-claude' }, analizar,
+        ' Analizar con Claude los ficheros nuevos o modificados y escribir su guía en generado/ (puede tardar bastante y gasta del uso de tu plan).'));
+    }
     nodos.push(log);
 
     // RA
@@ -415,7 +468,7 @@
 
   function cifra(valor, texto) { return h('div', { class: 'cifra' }, h('b', null, String(valor)), h('span', null, texto)); }
 
-  function registrar(boton, log, ultimo) {
+  function registrar(boton, log, ultimo, conClaude) {
     var codigo = $('code', log);
     codigo.innerHTML = '';
     log.hidden = false;
@@ -425,7 +478,7 @@
       log.scrollTop = log.scrollHeight;
     };
     linea('> Registrando ' + estado.asignatura.siglas + '…', 'ok');
-    var fuente = new EventSource('/api/asignaturas/' + encodeURIComponent(estado.asignatura.siglas) + '/registrar');
+    var fuente = new EventSource('/api/asignaturas/' + encodeURIComponent(estado.asignatura.siglas) + '/registrar' + (conClaude ? '?analizar=1' : ''));
     fuente.addEventListener('log', function (e) { var t = JSON.parse(e.data); linea(t, /^Aviso|pendiente/.test(t) ? 'aviso' : ''); });
     fuente.addEventListener('fin', function (e) {
       fuente.close();
@@ -574,8 +627,9 @@
     var b = h('button', { class: 'boton', type: 'button' }, 'Generar más preguntas de este tema');
     b.addEventListener('click', function () {
       b.disabled = true;
+      salida.textContent = 'Claude está preparando 10 preguntas nuevas… (puede tardar unos minutos)';
       api('/api/asignaturas/' + estado.asignatura.siglas + '/preguntas/generar', { method: 'POST', body: { tema: selector ? selector.value : tema } })
-        .then(function () { salida.textContent = 'Preguntas generadas.'; })
+        .then(function (r) { salida.textContent = r.nuevas + ' preguntas nuevas añadidas (en ' + r.fichero + '). Ya están en el repaso.'; })
         .catch(function (e) { salida.textContent = e.message; })
         .then(function () { b.disabled = false; });
     });
@@ -847,14 +901,24 @@
         return m;
       }
 
+      var esperando = false;
       function mandar() {
         var t = texto.value.trim();
-        if (!t) return;
+        if (!t || esperando) return;
+        esperando = true;
+        enviar.disabled = true;
         pintarMensaje('usuario', t);
         texto.value = '';
+        var espera = pintarMensaje('sistema', 'Claude está pensando… (puede tardar un poco)');
         api('/api/asignaturas/' + a.siglas + '/chat', { method: 'POST', body: { tema: selTema.value || null, mensaje: t, chat: idChat || null } })
-          .then(function (r) { pintarMensaje('claude', r.texto, r.html); })
-          .catch(function (e) { pintarMensaje('sistema', e.message); });
+          .then(function (r) {
+            espera.remove();
+            pintarMensaje('claude', r.texto, r.html);
+            // Conversación nueva: los siguientes mensajes continúan esta (sin volver a dibujar la vista)
+            if (!idChat && r.chat) { idChat = r.chat; history.replaceState(null, '', ruta(a.siglas) + '/chat/' + r.chat); }
+          })
+          .catch(function (e) { espera.remove(); pintarMensaje('sistema', e.message); })
+          .then(function () { esperando = false; enviar.disabled = false; });
       }
       enviar.addEventListener('click', mandar);
       texto.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) mandar(); });
@@ -890,9 +954,19 @@
   function vistaExamenes() {
     var a = estado.asignatura;
     menuAsignatura('examenes');
-    return api('/api/asignaturas/' + a.siglas + '/examenes').then(function (historial) {
+    return Promise.all([api('/api/asignaturas/' + a.siglas + '/examenes'),
+      api('/api/asignaturas/' + a.siglas + '/examenes-modelo').catch(function () { return []; })]).then(function (r) {
+      var historial = r[0], modelos = r[1];
       var nodos = [cabecera(a.siglas + ' · Exámenes', 'Generador de exámenes', 'Elige los parámetros y Claude preparará un examen de prueba a partir de la teoría y tus ejercicios registrados.'), avisoClaude()];
 
+      // Modalidad: «mixto» (test, desarrollo y práctico), «papel» (programas escritos a mano) o «practico»
+      // (un programa en el ordenador sin Internet ni documentación).
+      // Arranca con el examenPorDefecto de asignatura.json; si no lo tiene, «mixto».
+      var modalidadInicial = ['papel', 'practico'].indexOf(a.examenPorDefecto) >= 0 ? a.examenPorDefecto : 'mixto';
+      var modalidad = h('fieldset', { class: 'modalidad' }, h('legend', null, 'Modalidad'),
+        [['mixto', 'Examen tipo test/mixto'], ['papel', 'Examen a papel'], ['practico', 'Examen práctico (sin Internet)']].map(function (m) {
+          return h('label', null, h('input', { type: 'radio', name: 'modalidad', value: m[0], checked: m[0] === modalidadInicial }), m[1]);
+        }));
       var temas = h('fieldset', null, h('legend', null, 'Temas incluidos'),
         a.temas.length ? a.temas.map(function (t) { return h('label', null, h('input', { type: 'checkbox', name: 'tema', value: t.id, checked: true }), (t.numero != null ? t.numero + ' · ' : '') + t.titulo); })
           : h('span', { class: 'nota-pequena' }, 'Todavía no hay temas en esta asignatura.'));
@@ -901,6 +975,7 @@
           return h('label', null, h('input', { type: 'checkbox', name: 'tipo', value: t[0], checked: true }), t[1]);
         }));
       var num = h('input', { type: 'number', name: 'preguntas', min: '1', max: '50', value: '10' });
+      var numEj = h('input', { type: 'number', name: 'ejercicios-papel', min: '1', max: '6', value: '3' });
       var dificultad = h('select', { name: 'dificultad' }, ['Fácil', 'Media', 'Difícil', 'Como el examen real'].map(function (d, i) { return h('option', { value: d.toLowerCase(), selected: i === 1 }, d); }));
       var duracion = h('input', { type: 'number', name: 'duracion', min: '10', max: '300', step: '5', value: '60' });
       var pTest = h('input', { type: 'number', name: 'peso-test', min: '0', max: '100', value: '30' });
@@ -910,24 +985,66 @@
       var solucion = h('input', { type: 'checkbox', name: 'solucion', checked: true });
       var errores = h('p', { class: 'errores' });
       var generar = h('button', { class: 'boton primario', type: 'submit' }, 'Generar examen');
-      var form = h('form', { class: 'formulario' }, temas, tipos,
-        h('div', { class: 'campos' },
-          h('label', { class: 'campo' }, h('span', null, 'Nº de preguntas'), num),
-          h('label', { class: 'campo' }, h('span', null, 'Dificultad'), dificultad),
-          h('label', { class: 'campo' }, h('span', null, 'Duración (min)'), duracion)),
-        h('fieldset', null, h('legend', null, 'Peso de cada parte (%)'),
+      var chuleta = h('input', { type: 'checkbox', name: 'chuleta', checked: true });
+      var proyectoBase = h('input', { type: 'checkbox', name: 'proyecto-base', checked: true });
+      var ayudaPractico = h('div', { class: 'nota-pequena solo-practico' },
+        h('p', null, 'Un programa para hacer en el ordenador con tu IDE, pero sin Internet ni documentación, como en el examen real: resultados de aprendizaje con su peso, requisitos y penalizaciones, enunciado por apartados con datos de ejemplo y los valores que deben salir, y una chuleta con los nombres de la API. Puede traer un proyecto base para descargar.'),
+        modelos.length
+          ? h('p', null, 'Se tomarán como modelo los exámenes reales de ', h('code', null, 'examenes/'), ': ', modelos.map(function (m) { return m.ruta.replace(/^examenes\//, ''); }).join(', '), '.')
+          : h('p', null, 'Si guardas enunciados de exámenes reales en ', h('code', null, 'materiales/' + a.siglas + '/examenes/'), ', se usarán como modelo.'));
+      var ayudaPapel = h('p', { class: 'nota-pequena solo-papel' }, 'Cada ejercicio pide escribir a mano un programa sencillo sobre lo más importante de los temas elegidos: puntuación, qué debe hacer, un ejemplo de ejecución y los requisitos mínimos. La solución lleva el código de referencia y una rúbrica por puntos.');
+      var campoPreguntas = h('label', { class: 'campo solo-mixto' }, h('span', null, 'Nº de preguntas'), num);
+      var campoEjercicios = h('label', { class: 'campo solo-papel' }, h('span', null, 'Nº de ejercicios'), numEj);
+      var pesos = h('fieldset', { class: 'solo-mixto' }, h('legend', null, 'Peso de cada parte (%)'),
           h('div', { class: 'campos', style: 'width:100%' },
             h('label', { class: 'campo' }, h('span', null, 'Test'), pTest),
             h('label', { class: 'campo' }, h('span', null, 'Desarrollo'), pDes),
-            h('label', { class: 'campo' }, h('span', null, 'Práctico'), pPra))),
+            h('label', { class: 'campo' }, h('span', null, 'Práctico'), pPra)));
+      tipos.classList.add('solo-mixto');
+      var form = h('form', { class: 'formulario' }, modalidad, ayudaPapel, ayudaPractico, temas, tipos,
+        h('div', { class: 'campos' }, campoPreguntas, campoEjercicios,
+          h('label', { class: 'campo' }, h('span', null, 'Dificultad'), dificultad),
+          h('label', { class: 'campo' }, h('span', null, 'Duración (min)'), duracion)),
+        pesos,
         h('fieldset', null, h('legend', null, 'Opciones'),
-          h('label', null, ejercicios, 'Basarlo en mis ejercicios registrados'),
+          h('label', { class: 'solo-mixto' }, ejercicios, 'Basarlo en mis ejercicios registrados'),
+          h('label', { class: 'solo-practico' }, chuleta, 'Incluir chuleta con los nombres de la API'),
+          h('label', { class: 'solo-practico' }, proyectoBase, 'Incluir proyecto base y datos de ejemplo para descargar'),
           h('label', null, solucion, 'Incluir solución y criterios de corrección')),
         errores, h('div', null, generar));
+      function modalidadElegida() { return ($('input[name="modalidad"]:checked', form) || {}).value || 'mixto'; }
+      function mostrarModalidad() {
+        var m = modalidadElegida();
+        form.setAttribute('data-modalidad', m);
+        $$('.solo-mixto', form).forEach(function (n) { n.hidden = m !== 'mixto'; });
+        $$('.solo-papel', form).forEach(function (n) { n.hidden = m !== 'papel'; });
+        $$('.solo-practico', form).forEach(function (n) { n.hidden = m !== 'practico'; });
+        // Duración propuesta según la modalidad, mientras no se haya cambiado a mano
+        if (!duracion.dataset.tocado) duracion.value = m === 'practico' ? '120' : '60';
+        errores.textContent = '';
+      }
+      duracion.addEventListener('input', function () { duracion.dataset.tocado = '1'; });
+      modalidad.addEventListener('change', mostrarModalidad);
+      mostrarModalidad();
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
+        var temasElegidos = $$('input[name="tema"]:checked', form).map(function (c) { return c.value; });
+        if (modalidadElegida() === 'papel') {
+          var papel = { modalidad: 'papel', temas: temasElegidos, ejercicios: Number(numEj.value), dificultad: dificultad.value,
+            duracion: Number(duracion.value), incluirSolucion: solucion.checked };
+          if (!(papel.ejercicios >= 1 && papel.ejercicios <= 6) || papel.ejercicios % 1) { errores.textContent = 'El número de ejercicios debe estar entre 1 y 6.'; return; }
+          return enviar(papel);
+        }
+        if (modalidadElegida() === 'practico') {
+          var practico = { modalidad: 'practico', temas: temasElegidos, dificultad: dificultad.value, duracion: Number(duracion.value),
+            chuleta: chuleta.checked, proyectoBase: proyectoBase.checked, incluirSolucion: solucion.checked };
+          if (!temasElegidos.length) { errores.textContent = 'Elige al menos un tema.'; return; }
+          if (!(practico.duracion >= 30 && practico.duracion <= 300) || practico.duracion % 1) { errores.textContent = 'La duración debe estar entre 30 y 300 minutos.'; return; }
+          return enviar(practico);
+        }
         var params = {
-          temas: $$('input[name="tema"]:checked', form).map(function (c) { return c.value; }),
+          modalidad: 'mixto',
+          temas: temasElegidos,
           tipos: $$('input[name="tipo"]:checked', form).map(function (c) { return c.value; }),
           preguntas: Number(num.value), dificultad: dificultad.value, duracion: Number(duracion.value),
           pesos: { test: Number(pTest.value), desarrollo: Number(pDes.value), practico: Number(pPra.value) },
@@ -938,19 +1055,28 @@
         params.tipos.forEach(function (t) { suma += params.pesos[t] || 0; });
         if (params.tipos.length && suma !== 100) avisos.push('Los pesos de los tipos elegidos suman ' + suma + ' %, no 100 %.');
         if (avisos.length) { errores.textContent = avisos.join(' '); return; }
+        enviar(params);
+      });
+      function enviar(params) {
         errores.textContent = '';
         generar.disabled = true;
+        generar.textContent = 'Claude está preparando el examen… (puede tardar unos minutos)';
         api('/api/asignaturas/' + a.siglas + '/examenes', { method: 'POST', body: params })
           .then(function (r) { location.hash = ruta(a.siglas) + '/examenes/' + r.id; })
           .catch(function (e) { errores.textContent = e.datos && e.datos.errores ? e.datos.errores.join(' ') : e.message; })
-          .then(function () { generar.disabled = false; });
-      });
+          .then(function () { generar.disabled = false; generar.textContent = 'Generar examen'; });
+      }
       nodos.push(form);
 
       nodos.push(h('h2', { id: 'examenes-historial' }, 'Historial'));
       if (!historial.length) nodos.push(h('p', { class: 'nota-pequena' }, 'Todavía no has generado ningún examen.'));
       else nodos.push(h('ul', { class: 'historial' }, historial.map(function (e) {
-        return h('li', null, h('a', { href: ruta(a.siglas) + '/examenes/' + e.id }, e.titulo), h('span', { class: 'nota-pequena' }, fechaCorta(e.fecha)));
+        var m = (e.parametros && e.parametros.modalidad) || 'mixto';
+        var etiqueta = { papel: 'A papel', practico: 'Práctico' }[m] || 'Tipo test/mixto';
+        return h('li', null, h('a', { href: ruta(a.siglas) + '/examenes/' + e.id }, e.titulo),
+          h('span', { class: 'historial-datos' },
+            h('span', { class: 'etiqueta-modalidad' + (m !== 'mixto' ? ' ' + m : '') }, etiqueta),
+            h('span', { class: 'nota-pequena' }, fechaCorta(e.fecha))));
       })));
       poner(nodos, 'Exámenes · ' + a.siglas);
     });
@@ -961,6 +1087,8 @@
     menuAsignatura('examenes');
     return api('/api/asignaturas/' + a.siglas + '/examenes/' + encodeURIComponent(id)).then(function (e) {
       var p = e.parametros;
+      if (p.modalidad === 'papel') return vistaExamenPapel(a, e);
+      if (p.modalidad === 'practico') return vistaExamenPractico(a, e);
       var hoja = h('article', { class: 'examen-hoja' },
         h('div', { class: 'examen-cabecera' },
           h('strong', null, a.nombre + ' (' + a.siglas + ')'), h('span', null, 'Duración: ' + p.duracion + ' min'),
@@ -979,6 +1107,77 @@
     });
   }
 
+  // Botones de la vista de un examen (volver, imprimir, borrar)
+  function botonesExamen(a, e) {
+    var imprimir = h('button', { class: 'boton', type: 'button' }, 'Imprimir o guardar en PDF');
+    imprimir.addEventListener('click', function () { window.print(); });
+    var borrar = h('button', { class: 'boton', type: 'button' }, 'Borrar');
+    borrar.addEventListener('click', function () { if (confirm('¿Borrar este examen?')) api('/api/asignaturas/' + a.siglas + '/examenes/' + e.id, { method: 'DELETE' }).then(function () { location.hash = ruta(a.siglas) + '/examenes'; }); });
+    return h('div', { class: 'fila-botones' },
+      h('a', { class: 'boton', href: ruta(a.siglas) + '/examenes', style: 'text-decoration:none' }, '← Volver'), imprimir, borrar);
+  }
+
+  // Examen a papel. El enunciado (Markdown) tiene un «## Ejercicio N (X puntos)» por ejercicio; cada uno se
+  // envuelve en su sección y lleva detrás un espacio con líneas para escribir, más largo cuantos más puntos vale.
+  function vistaExamenPapel(a, e) {
+    var p = e.parametros;
+    var fecha = new Date(e.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    var cuerpo = h('div', { html: e.enunciadoHtml });
+    var intro = h('div', { class: 'examen-intro' });
+    var ejercicios = [];
+    Array.prototype.slice.call(cuerpo.childNodes).forEach(function (n) {
+      if (n.nodeType === 1 && n.tagName === 'H2') ejercicios.push(h('section', { class: 'ejercicio-papel' }));
+      (ejercicios.length ? ejercicios[ejercicios.length - 1] : intro).appendChild(n);
+    });
+    ejercicios.forEach(function (sec) {
+      var m = /\(\s*(\d+(?:[.,]\d+)?)\s*puntos?\s*\)/i.exec(sec.firstChild.textContent);
+      var puntos = m ? Number(m[1].replace(',', '.')) : 2;
+      var lineas = Math.max(8, Math.min(24, Math.round(puntos * 4)));
+      sec.appendChild(h('div', { class: 'espacio-respuesta', style: '--lineas:' + lineas, 'aria-label': 'Espacio para escribir la respuesta' }));
+    });
+    var hoja = h('article', { class: 'examen-hoja examen-papel' },
+      h('div', { class: 'examen-cabecera' },
+        h('strong', null, a.nombre + ' (' + a.siglas + ')'), h('span', null, 'Fecha: ' + fecha),
+        h('span', null, e.titulo), h('span', null, 'Duración: ' + p.duracion + ' min'),
+        h('span', { class: 'examen-nombre' }, 'Nombre y apellidos:')),
+      intro.childNodes.length ? intro : null);
+    ejercicios.forEach(function (sec) { hoja.appendChild(sec); });
+    var nodos = [botonesExamen(a, e), hoja];
+    // La solución solo se imprime si está desplegada (no la abre el «beforeprint» de abajo)
+    if (e.solucionHtml) nodos.push(h('details', { class: 'examen-solucion solucion-papel' }, h('summary', null, 'Solución y rúbrica de corrección'), h('div', { html: e.solucionHtml })));
+    poner(nodos, e.titulo);
+  }
+
+  // Examen práctico (en el ordenador, sin Internet ni documentación). Se presenta como el enunciado de un
+  // examen real: cabecera, RA y criterios, requisitos, enunciado y chuleta (los «##» del Markdown), y el
+  // enlace para descargar el proyecto base si lo hay.
+  function vistaExamenPractico(a, e) {
+    var p = e.parametros;
+    var fecha = new Date(e.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    var botones = botonesExamen(a, e);
+    if (e.adjuntos && e.adjuntos.length) {
+      botones.insertBefore(h('a', { class: 'boton primario', href: '/api/asignaturas/' + a.siglas + '/examenes/' + e.id + '/adjuntos.zip',
+        download: '', style: 'text-decoration:none' }, 'Descargar proyecto base (.zip)'), botones.children[1]);
+    }
+    var cuerpo = h('div', { class: 'examen-practico-cuerpo', html: e.enunciadoHtml });
+    // La chuleta va en su propia página al imprimir, como en el examen real
+    $$('h2', cuerpo).forEach(function (t) { if (/chuleta/i.test(t.textContent)) t.classList.add('chuleta-examen'); });
+    var hoja = h('article', { class: 'examen-hoja examen-practico' },
+      h('div', { class: 'examen-cabecera' },
+        h('strong', null, a.nombre + ' (' + a.siglas + ')'), h('span', null, 'Fecha: ' + fecha),
+        h('span', null, e.titulo), h('span', null, 'Duración: ' + p.duracion + ' min'),
+        h('span', { class: 'examen-condiciones' }, 'En el ordenador, con tu IDE, sin Internet, sin documentación y sin IA.')),
+      cuerpo);
+    var nodos = [botones];
+    if (e.adjuntos && e.adjuntos.length) {
+      nodos.push(h('details', { class: 'examen-adjuntos' }, h('summary', null, 'Ficheros del proyecto base (' + e.adjuntos.length + ')'),
+        h('ul', null, e.adjuntos.map(function (f) { return h('li', null, h('code', null, f.ruta)); }))));
+    }
+    nodos.push(hoja);
+    if (e.solucionHtml) nodos.push(h('details', { class: 'examen-solucion solucion-papel' }, h('summary', null, 'Solución, ejecución y rúbrica'), h('div', { html: e.solucionHtml })));
+    poner(nodos, e.titulo);
+  }
+
   /* ================================================================
      Arranque
      ================================================================ */
@@ -992,7 +1191,7 @@
     if (m.classList.contains('abierto') && !m.contains(ev.target)) m.classList.remove('abierto');
   });
   window.addEventListener('hashchange', enrutar);
-  window.addEventListener('beforeprint', function () { $$('details', vista).forEach(function (d) { d.setAttribute('data-cerrado', d.open ? '' : '1'); d.open = true; }); });
+  window.addEventListener('beforeprint', function () { $$('details:not(.solucion-papel)', vista).forEach(function (d) { d.setAttribute('data-cerrado', d.open ? '' : '1'); d.open = true; }); });
   window.addEventListener('afterprint', function () { $$('details[data-cerrado="1"]', vista).forEach(function (d) { d.open = false; }); });
 
   api('/api/estado').then(function (e) { estado.claude = e.claude; }).catch(function () {}).then(enrutar);

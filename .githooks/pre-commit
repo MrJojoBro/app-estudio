@@ -1,0 +1,9 @@
+#!/bin/sh
+# Antes de cada commit: bloquea el commit si se va a subir una credencial de Claude o de
+# Anthropic, un .env, la base de datos o data/ (ver scripts/comprobar-secretos.js).
+# Se activa con «npm install» (o «npm run hooks»), que pone core.hooksPath = .githooks.
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: no se encuentra Node.js; no se puede comprobar que no subes credenciales." >&2
+  exit 1
+fi
+exec node scripts/comprobar-secretos.js
