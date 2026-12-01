@@ -144,11 +144,19 @@ function importarGenerado(siglas, log = () => {}) {
         catch (e) { resumen.avisos.push(`temas/${d.name}/tema.json: ${e.message}`); }
       }
       leidos.sort((a, b) => (a.datos.numero ?? 999) - (b.datos.numero ?? 999));
+      const idsTema = new Set();
       leidos.forEach(({ dir, datos }, i) => {
         const idTema = datos.id || dir;
+        // Un id repetido rompería la clave primaria y, con ella, toda la importación
+        if (idsTema.has(idTema)) { resumen.avisos.push(`temas/${dir}: el id «${idTema}» ya lo usa otro tema; se ha saltado`); return; }
+        idsTema.add(idTema);
+        const idsPagina = new Set();
         insTema.run(siglas, idTema, datos.numero ?? null, datos.titulo || idTema, datos.descripcion || '', i);
         resumen.temas++;
         (datos.paginas || []).forEach((p, j) => {
+          if (!p || !p.id) { resumen.avisos.push(`temas/${dir}: hay una página sin id; se ha saltado`); return; }
+          if (idsPagina.has(p.id)) { resumen.avisos.push(`temas/${dir}: la página «${p.id}» está repetida; se ha saltado`); return; }
+          idsPagina.add(p.id);
           const ruta = rutaSegura(path.join(dirTemas, dir), p.fichero || `paginas/${p.id}.html`);
           if (!ruta || !fs.existsSync(ruta)) { resumen.avisos.push(`temas/${dir}: no existe ${p.fichero}`); return; }
           const html = fs.readFileSync(ruta, 'utf8');
@@ -207,7 +215,8 @@ function importarGenerado(siglas, log = () => {}) {
 function registrar(siglas, log = () => {}) {
   const carpeta = carpetaAsignatura(siglas);
   const anteriores = new Map(db.prepare('SELECT ruta, hash FROM ficheros WHERE asignatura = ?').all(siglas).map(r => [r.ruta, r.hash]));
-  const cambios = { nuevos: [], modificados: [], sinCambios: 0, eliminados: [] };
+  const cambios = { nuevos: [], modificados: [], sinCambios: 0, eliminados: [], pendientes: [] };
+  const pendientesAntes = new Set(db.prepare('SELECT ruta FROM ficheros WHERE asignatura = ? AND pendiente_claude = 1').all(siglas).map(r => r.ruta));
   const vistos = new Set();
 
   for (const sub of ['teoria', 'ejercicios']) {
@@ -221,9 +230,14 @@ function registrar(siglas, log = () => {}) {
       const previo = anteriores.get(ruta);
       if (!previo) cambios.nuevos.push(ruta);
       else if (previo !== hash) cambios.modificados.push(ruta);
-      else { cambios.sinCambios++; continue; }
-      db.prepare(`INSERT INTO ficheros (asignatura, ruta, carpeta, hash, tamano, registrado_en) VALUES (?,?,?,?,?,?)
-        ON CONFLICT(asignatura, ruta) DO UPDATE SET hash=excluded.hash, tamano=excluded.tamano, registrado_en=excluded.registrado_en`)
+      else {
+        cambios.sinCambios++;
+        // Sin cambios, pero un análisis anterior no terminó (por ejemplo, se paró el servidor)
+        if (pendientesAntes.has(ruta)) cambios.pendientes.push(ruta);
+        continue;
+      }
+      db.prepare(`INSERT INTO ficheros (asignatura, ruta, carpeta, hash, tamano, registrado_en, pendiente_claude) VALUES (?,?,?,?,?,?,1)
+        ON CONFLICT(asignatura, ruta) DO UPDATE SET hash=excluded.hash, tamano=excluded.tamano, registrado_en=excluded.registrado_en, pendiente_claude=1`)
         .run(siglas, ruta, sub, hash, tamano, ahora());
     }
   }
@@ -236,10 +250,17 @@ function registrar(siglas, log = () => {}) {
   cambios.nuevos.forEach(r => log(`+ nuevo: ${r}`));
   cambios.modificados.forEach(r => log(`~ modificado: ${r}`));
   cambios.eliminados.forEach(r => log(`- eliminado: ${r}`));
-  if (!cambios.nuevos.length && !cambios.modificados.length && !cambios.eliminados.length) log('No hay ficheros nuevos ni modificados.');
+  cambios.pendientes.forEach(r => log(`! pendiente de un análisis con Claude que no terminó: ${r}`));
+  if (!cambios.nuevos.length && !cambios.modificados.length && !cambios.eliminados.length && !cambios.pendientes.length) log('No hay ficheros nuevos ni modificados.');
 
   log('Importando el contenido de generado/…');
-  const contenido = importarGenerado(siglas, log);
+  let contenido;
+  try {
+    contenido = importarGenerado(siglas, log);
+  } catch (e) {
+    // generado/ con algo que no se puede importar: el registro sigue (y Claude puede corregirlo)
+    contenido = { temas: 0, paginas: 0, preguntas: 0, preguntasNuevas: 0, referencias: [], avisos: [`no se ha podido importar generado/: ${e.message}`] };
+  }
   contenido.avisos.forEach(a => log(`Aviso: ${a}`));
 
   const resumen = { fecha: ahora(), ficheros: cambios, contenido, claude: 'pendiente' };
@@ -247,14 +268,15 @@ function registrar(siglas, log = () => {}) {
   return resumen;
 }
 
-// Quita ficheros del registro para que el próximo registro los vuelva a tratar como nuevos
-// (se usa cuando el análisis con Claude no termina).
-function olvidarFicheros(siglas, rutas) {
-  const borrar = db.prepare('DELETE FROM ficheros WHERE asignatura = ? AND ruta = ?');
-  db.transaction(() => rutas.forEach(r => borrar.run(siglas, r)))();
+// Marca ficheros como ya tratados: el análisis con Claude ha terminado bien, o no se ha pedido
+// (en ese caso la guía de generado/ se prepara a mano). Los que no se marquen siguen pendientes
+// y el próximo registro con «Analizar con Claude» los vuelve a pasar a Claude.
+function marcarAnalizados(siglas, rutas) {
+  const marcar = db.prepare('UPDATE ficheros SET pendiente_claude = 0 WHERE asignatura = ? AND ruta = ?');
+  db.transaction(() => rutas.forEach(r => marcar.run(siglas, r)))();
 }
 
 module.exports = {
   MATERIALES, listarAsignaturas, leerAsignatura, carpetaAsignatura, rutaSegura,
-  recorrer, importarGenerado, registrar, olvidarFicheros, sinTildes, textoPlano
+  recorrer, importarGenerado, registrar, marcarAnalizados, sinTildes, textoPlano
 };

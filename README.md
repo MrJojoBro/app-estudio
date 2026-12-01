@@ -181,7 +181,7 @@ Cómo trabaja Claude:
 |---|---|---|
 | `comprobar()` / `activar()` / `desactivar()` | `/api/estado`, `POST /api/claude/activar` y `/desactivar` | estado de la conexión: `{ activado, conectado, mensaje }` |
 | `preguntar({ asignatura, tema, mensaje, sesion })` | `POST /api/asignaturas/:s/chat` | responde y devuelve la sesión de Claude Code para continuar la conversación (`--resume`) |
-| `analizarMaterial({ asignatura, ficheros, onLog })` | Registro con «Analizar con Claude» marcado | escribe la guía en `generado/`; si falla, esos ficheros se vuelven a analizar en el próximo registro |
+| `analizarMaterial({ asignatura, ficheros, onLog })` | Registro con «Analizar con Claude» marcado | escribe la guía en `generado/`; si falla o se para el servidor a mitad, esos ficheros se vuelven a analizar en el próximo registro |
 | `generarPreguntas({ asignatura, tema, existentes, cuantas })` | `POST /api/asignaturas/:s/preguntas/generar` | 10 preguntas nuevas, que se guardan en `generado/preguntas/<tema>-claude.json` |
 | `generarExamen({ asignatura, modalidad, parametros, temas })` | `POST /api/asignaturas/:s/examenes` | `{ titulo, enunciado, solucion }` en Markdown y, en el práctico con proyecto base, `adjuntos` |
 
