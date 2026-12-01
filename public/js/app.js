@@ -483,7 +483,8 @@
     fuente.addEventListener('fin', function (e) {
       fuente.close();
       var r = JSON.parse(e.data);
-      linea('Hecho: ' + r.ficheros.nuevos.length + ' nuevos, ' + r.ficheros.modificados.length + ' modificados, ' + r.ficheros.eliminados.length + ' eliminados · ' +
+      linea('Hecho: ' + r.ficheros.nuevos.length + ' nuevos, ' + r.ficheros.modificados.length + ' modificados, ' + r.ficheros.eliminados.length + ' eliminados' +
+        ((r.ficheros.pendientes || []).length ? ', ' + r.ficheros.pendientes.length + ' pendientes de un análisis anterior' : '') + ' · ' +
         r.contenido.temas + ' temas, ' + r.contenido.paginas + ' páginas, ' + r.contenido.preguntas + ' preguntas.', 'ok');
       ultimo.textContent = 'Último registro: ' + fechaCorta(r.fecha);
       boton.disabled = false;

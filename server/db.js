@@ -155,6 +155,13 @@ if (!db.prepare('PRAGMA table_info(examenes)').all().some(c => c.name === 'adjun
   db.exec('ALTER TABLE examenes ADD COLUMN adjuntos TEXT');
 }
 
+// pendiente_claude: 1 mientras el fichero (nuevo o modificado) no haya pasado por un análisis con Claude
+// que terminara bien. Se guarda en la base de datos para que, si el servidor se para a mitad del
+// análisis (se cierra la ventana, el PC se suspende…), el próximo registro lo vuelva a analizar.
+if (!db.prepare('PRAGMA table_info(ficheros)').all().some(c => c.name === 'pendiente_claude')) {
+  db.exec('ALTER TABLE ficheros ADD COLUMN pendiente_claude INTEGER NOT NULL DEFAULT 0');
+}
+
 function ahora() { return new Date().toISOString(); }
 
 module.exports = { db, ahora, RAIZ };

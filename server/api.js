@@ -179,9 +179,10 @@ api.get('/asignaturas/:s/registrar', asincrona(async (req, res) => {
   const latido = setInterval(() => { if (!res.writableEnded) res.write(': latido\n\n'); }, 25000);
   try {
     const resumen = M.registrar(s, log);
-    const cambiados = [...resumen.ficheros.nuevos, ...resumen.ficheros.modificados];
+    const cambiados = [...resumen.ficheros.nuevos, ...resumen.ficheros.modificados, ...resumen.ficheros.pendientes];
     if (cambiados.length) {
       if (req.query.analizar !== '1') {
+        M.marcarAnalizados(s, cambiados);
         const e = claude.estado();
         log(e.conectado
           ? 'Análisis con Claude: no pedido (la casilla estaba desmarcada). Estos ficheros ya quedan registrados.'
@@ -190,17 +191,22 @@ api.get('/asignaturas/:s/registrar', asincrona(async (req, res) => {
         log(`Análisis con Claude de ${cambiados.length} fichero(s). Puede tardar bastante y gasta del uso de tu plan.`);
         try {
           await claude.analizarMaterial({ asignatura: req.asignatura, ficheros: cambiados, onLog: log, senal });
-          log('Importando lo que ha escrito Claude en generado/…');
-          resumen.contenido = M.importarGenerado(s, log);
-          resumen.contenido.avisos.forEach(a => log(`Aviso: ${a}`));
+          // Solo ahora dejan de estar pendientes. Si el servidor se para antes, siguen marcados.
+          M.marcarAnalizados(s, cambiados);
           resumen.claude = 'hecho';
         } catch (e) {
-          // Se olvidan esos ficheros para que el próximo registro los vuelva a pasar a Claude.
-          M.olvidarFicheros(s, cambiados);
+          // Siguen pendientes: el próximo registro los vuelve a pasar a Claude.
           resumen.claude = 'error';
           log(`Aviso: el análisis con Claude no se ha completado: ${e.message}`);
           log('Aviso: esos ficheros se volverán a analizar en el próximo registro. Lo que Claude haya escrito ya en generado/ se ha quedado.');
-          resumen.contenido = M.importarGenerado(s, () => {});
+        }
+        // La importación va aparte: un fallo al importar no es un fallo de Claude ni hace repetir el análisis.
+        log('Importando lo que ha escrito Claude en generado/…');
+        try {
+          resumen.contenido = M.importarGenerado(s, log);
+          resumen.contenido.avisos.forEach(a => log(`Aviso: ${a}`));
+        } catch (e) {
+          log(`Aviso: no se ha podido importar generado/: ${e.message}. Revisa esos ficheros y vuelve a registrar (no hace falta volver a analizar).`);
         }
         db.prepare('UPDATE registros SET resumen = ? WHERE id = (SELECT MAX(id) FROM registros WHERE asignatura = ?)').run(JSON.stringify(resumen), s);
       }
